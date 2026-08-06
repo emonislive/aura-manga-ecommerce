@@ -1,0 +1,1089 @@
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import TopNavbar from "../components/GlobalComponent/TopNavbar";
+import Footer from "../components/GlobalComponent/Footer";
+import { api } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+import { Plus, Edit3, Trash2, ShieldCheck, Package, DollarSign, Layers, CheckCircle, RefreshCw, X, UploadCloud, RotateCcw, Truck, Tag, Ticket } from "lucide-react";
+
+export default function AdminDashboard() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  
+  // Dashboard Tabs: "catalog" | "orders" | "coupons"
+  const [activeTab, setActiveTab] = useState("catalog");
+
+  // Data State
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [coupons, setCoupons] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Modals State
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
+
+  // Image Upload State
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadedPreviews, setUploadedPreviews] = useState([]);
+
+  // Product Form State
+  const [formData, setFormData] = useState({
+    name: "",
+    category: "Chairs",
+    price: 299,
+    original_price: 399,
+    image_url: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800",
+    images_json: "[]",
+    description: "",
+    material: "Solid Oak Wood & Fabric",
+    stock_quantity: 20,
+    in_stock: true,
+    is_featured: false,
+    is_new: true,
+  });
+
+  // Coupon Form State
+  const [couponForm, setCouponForm] = useState({
+    code: "",
+    discount_type: "percentage", // "percentage" or "fixed_tk"
+    discount_value: 10,
+    max_uses: 50,
+    min_order_amount: 0,
+    expiration_date: "2030-12-31",
+  });
+
+  // Hero Auto-Slider Banners State
+  const DEFAULT_HERO_SLIDES = [
+    {
+      id: 1,
+      title: "One Piece Box Set 4",
+      badge: "FEATURED BOX SET",
+      price: "৳ 12,500 BDT",
+      imageUrl: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&q=80&w=900",
+      link: "/list?category=Box+Sets",
+    },
+    {
+      id: 2,
+      title: "Berserk Deluxe Edition Vol. 1",
+      badge: "SEINEN HARDCOVER",
+      price: "৳ 4,200 BDT",
+      imageUrl: "https://images.unsplash.com/photo-1618336753974-aae8e04506aa?auto=format&fit=crop&q=80&w=900",
+      link: "/list?category=Dark+Fantasy",
+    },
+    {
+      id: 3,
+      title: "Demon Slayer Complete Box Set",
+      badge: "BESTSELLING MANGA",
+      price: "৳ 9,800 BDT",
+      imageUrl: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&q=80&w=900",
+      link: "/list?category=Shonen",
+    },
+  ];
+
+  const [heroSlides, setHeroSlides] = useState(() => {
+    try {
+      const saved = localStorage.getItem("aura_hero_slides");
+      return saved ? JSON.parse(saved) : DEFAULT_HERO_SLIDES;
+    } catch {
+      return DEFAULT_HERO_SLIDES;
+    }
+  });
+
+  const [heroModalOpen, setHeroModalOpen] = useState(false);
+  const [heroForm, setHeroForm] = useState({
+    title: "",
+    badge: "FEATURED MANGA",
+    price: "৳ 3,500 BDT",
+    imageUrl: "",
+    link: "/list",
+  });
+
+  const saveHeroSlides = (newSlides) => {
+    setHeroSlides(newSlides);
+    localStorage.setItem("aura_hero_slides", JSON.stringify(newSlides));
+  };
+
+  const handleAddHeroSlide = (e) => {
+    e?.preventDefault();
+    if (!heroForm.title || !heroForm.imageUrl) {
+      alert("Please provide slide title and image URL.");
+      return;
+    }
+    const newSlide = {
+      id: Date.now(),
+      ...heroForm,
+    };
+    saveHeroSlides([...heroSlides, newSlide]);
+    setHeroModalOpen(false);
+    setHeroForm({ title: "", badge: "FEATURED MANGA", price: "৳ 3,500 BDT", imageUrl: "", link: "/list" });
+  };
+
+  const handleDeleteHeroSlide = (id) => {
+    saveHeroSlides(heroSlides.filter((s) => s.id !== id));
+  };
+
+  const fetchAdminData = async () => {
+    setLoading(true);
+    try {
+      const res = await api.getProducts({ page_size: 50 });
+      setProducts(res.items || (Array.isArray(res) ? res : []));
+      const ordersData = await api.getAdminOrders();
+      setOrders(Array.isArray(ordersData) ? ordersData : []);
+      const couponsData = await api.getCoupons();
+      setCoupons(Array.isArray(couponsData) ? couponsData : []);
+    } catch (e) {
+      console.error("Failed to load admin dashboard data", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user && user.is_admin) {
+      fetchAdminData();
+    }
+  }, [user]);
+
+  if (!user || !user.is_admin) {
+    return (
+      <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col justify-between font-sans transition-colors duration-500">
+        <TopNavbar />
+        <div className="pt-32 pb-20 px-6 text-center space-y-6 max-w-md mx-auto">
+          <ShieldCheck className="w-12 h-12 text-red-500 mx-auto stroke-[1.2]" />
+          <h2 className="text-2xl font-serif">Admin Privileges Required</h2>
+          <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
+            Sign in with an admin account (admin@manga.com / admin123) to access catalog, order tracking, and coupons.
+          </p>
+          <Link to="/login" className="px-8 py-3 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full inline-block">
+            Sign In as Admin
+          </Link>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  // --- Product Handlers ---
+  const handleOpenAddModal = () => {
+    setEditingProduct(null);
+    setUploadedPreviews([]);
+    setFormData({
+      name: "",
+      category: "Shonen",
+      price: 299,
+      original_price: 399,
+      image_url: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800",
+      images_json: "[]",
+      description: "",
+      material: "Authentic English Edition",
+      stock_quantity: 20,
+      in_stock: true,
+      is_featured: false,
+      is_new: true,
+      is_trending: false,
+    });
+    setModalOpen(true);
+  };
+
+  const handleOpenEditModal = (product) => {
+    setEditingProduct(product);
+    let existingImages = [];
+    try {
+      existingImages = product.images_json ? JSON.parse(product.images_json) : [product.image_url];
+    } catch {
+      existingImages = [product.image_url];
+    }
+    setUploadedPreviews(existingImages);
+
+    setFormData({
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      original_price: product.original_price || product.price,
+      image_url: product.image_url,
+      images_json: JSON.stringify(existingImages),
+      description: product.description || "",
+      material: product.material || "Solid Wood",
+      stock_quantity: product.stock_quantity || 15,
+      in_stock: product.in_stock ?? true,
+      is_featured: product.is_featured ?? false,
+      is_new: product.is_new ?? false,
+      is_trending: product.is_trending ?? false,
+    });
+    setModalOpen(true);
+  };
+
+  const handleToggleTrending = async (item) => {
+    try {
+      await api.updateProduct(item.id, { is_trending: !item.is_trending });
+      setProducts((prev) =>
+        prev.map((p) => (p.id === item.id ? { ...p, is_trending: !item.is_trending } : p))
+      );
+    } catch (err) {
+      alert("Failed to update trending status: " + err.message);
+    }
+  };
+
+  const handleFilesSelected = async (files) => {
+    if (!files || files.length === 0) return;
+    setUploadingImages(true);
+    try {
+      const res = await api.uploadProductImages(files);
+      const newUrls = res.image_urls || [];
+      const updatedList = [...uploadedPreviews, ...newUrls];
+      setUploadedPreviews(updatedList);
+      setFormData((prev) => ({
+        ...prev,
+        image_url: updatedList[0] || prev.image_url,
+        images_json: JSON.stringify(updatedList),
+      }));
+    } catch (e) {
+      alert("Image upload failed: " + e.message);
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleRemoveImage = (indexToRemove) => {
+    const updatedList = uploadedPreviews.filter((_, idx) => idx !== indexToRemove);
+    setUploadedPreviews(updatedList);
+    setFormData((prev) => ({
+      ...prev,
+      image_url: updatedList[0] || "",
+      images_json: JSON.stringify(updatedList),
+    }));
+  };
+
+  const handleDeleteProduct = async (id) => {
+    if (window.confirm(`Are you sure you want to delete product #${id}?`)) {
+      try {
+        await api.deleteProduct(id);
+        setProducts((prev) => prev.filter((p) => p.id !== id));
+      } catch (e) {
+        alert(e.message || "Failed to delete product");
+      }
+    }
+  };
+
+  const handleSubmitProductForm = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingProduct) {
+        const updated = await api.updateProduct(editingProduct.id, formData);
+        setProducts((prev) => prev.map((p) => (p.id === editingProduct.id ? updated : p)));
+      } else {
+        const created = await api.createProduct(formData);
+        setProducts((prev) => [created, ...prev]);
+      }
+      setModalOpen(false);
+    } catch (e) {
+      alert(e.message || "Save product failed");
+    }
+  };
+
+  // --- Coupon Handlers ---
+  const handleCreateCoupon = async (e) => {
+    e.preventDefault();
+    try {
+      const created = await api.createCoupon(couponForm);
+      setCoupons((prev) => [created, ...prev]);
+      setCouponModalOpen(false);
+      setCouponForm({
+        code: "",
+        discount_type: "percentage",
+        discount_value: 10,
+        max_uses: 50,
+        min_order_amount: 0,
+        expiration_date: "2030-12-31",
+      });
+    } catch (e) {
+      alert(e.message || "Failed to create coupon");
+    }
+  };
+
+  const handleDeleteCoupon = async (id) => {
+    if (window.confirm("Delete this coupon code?")) {
+      try {
+        await api.deleteCoupon(id);
+        setCoupons((prev) => prev.filter((c) => c.id !== id));
+      } catch (e) {
+        alert("Failed to delete coupon");
+      }
+    }
+  };
+
+  // --- Order Handlers ---
+  const handleOrderStatusChange = async (orderId, newStatus) => {
+    try {
+      const updated = await api.updateOrderStatus(orderId, newStatus);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+    } catch (e) {
+      alert("Failed to update order status: " + e.message);
+    }
+  };
+
+  // Metrics
+  const deliveredOrders = orders.filter((o) => o.status === "Delivered" || o.status === "paid");
+  const returnedOrders = orders.filter((o) => o.status === "Returned");
+  const processingOrders = orders.filter((o) => o.status === "Processing" || o.status === "Shipped");
+  const totalRevenue = deliveredOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+
+  return (
+    <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col justify-between font-sans selection:bg-zinc-900 selection:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-500">
+      <TopNavbar />
+
+      <main className="max-w-[1450px] mx-auto px-4 sm:px-6 pt-28 pb-20 space-y-10 flex-grow w-full">
+        
+        {/* Title Header & Tabs */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-stone-200 dark:border-zinc-900 pb-6">
+          <div>
+            <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+              ADMIN CONTROL PANEL
+            </span>
+            <h1 className="text-4xl font-serif text-zinc-900 dark:text-zinc-100">
+              {activeTab === "catalog" && "Furniture Catalog Index"}
+              {activeTab === "orders" && "Order & Payment Tracking"}
+              {activeTab === "coupons" && "Coupon Code Management"}
+            </h1>
+          </div>
+
+          {/* Navigation Tabs */}
+          <div className="flex items-center gap-3">
+            <div className="flex bg-stone-200 dark:bg-zinc-900 p-1 rounded-xl border border-stone-300 dark:border-zinc-800 text-xs font-mono">
+              <button
+                onClick={() => setActiveTab("catalog")}
+                className={`px-4 py-2 rounded-xl font-bold transition ${
+                  activeTab === "catalog"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                Catalog ({products.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("orders")}
+                className={`px-4 py-2 rounded-xl font-bold transition ${
+                  activeTab === "orders"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                Orders ({orders.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("coupons")}
+                className={`px-4 py-2 rounded-xl font-bold transition ${
+                  activeTab === "coupons"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                Coupons ({coupons.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("cities")}
+                className={`px-4 py-2 rounded-xl font-bold transition ${
+                  activeTab === "cities"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                City Analytics
+              </button>
+              <button
+                onClick={() => setActiveTab("hero_banners")}
+                className={`px-4 py-2 rounded-xl font-bold transition ${
+                  activeTab === "hero_banners"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                Hero Slider Banners
+              </button>
+            </div>
+
+            {activeTab === "catalog" && (
+              <button
+                onClick={handleOpenAddModal}
+                className="px-5 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl flex items-center gap-1.5 shadow-xl transition"
+              >
+                <Plus className="w-4 h-4" /> Add Product
+              </button>
+            )}
+
+            {activeTab === "coupons" && (
+              <button
+                onClick={() => setCouponModalOpen(true)}
+                className="px-5 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl flex items-center gap-1.5 shadow-xl transition"
+              >
+                <Plus className="w-4 h-4" /> Create Coupon
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Dashboard Metrics */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-zinc-500">
+              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">NET REVENUE</span>
+              <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <p className="text-3xl font-serif font-bold text-emerald-600 dark:text-emerald-400">৳ {totalRevenue.toFixed(0)} BDT</p>
+            <span className="text-xs text-zinc-500 font-mono">From completed/delivered sales</span>
+          </div>
+
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-zinc-500">
+              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">DELIVERED / SOLD</span>
+              <CheckCircle className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+            </div>
+            <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{deliveredOrders.length}</p>
+            <span className="text-xs text-zinc-500 font-mono">Completed client purchases</span>
+          </div>
+
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-zinc-500">
+              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">RETURNED ORDERS</span>
+              <RotateCcw className="w-4 h-4 text-red-500" />
+            </div>
+            <p className="text-3xl font-serif font-bold text-red-500">{returnedOrders.length}</p>
+            <span className="text-xs text-zinc-500 font-mono">Returned by clients</span>
+          </div>
+
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-zinc-500">
+              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">ACTIVE COUPONS</span>
+              <Ticket className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+            </div>
+            <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{coupons.filter(c => c.is_active).length}</p>
+            <span className="text-xs text-zinc-500 font-mono">Discount promos enabled</span>
+          </div>
+        </div>
+
+        {/* --- TAB 1: CATALOG MANAGEMENT --- */}
+        {activeTab === "catalog" && (
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 backdrop-blur-xl space-y-6 shadow-xl">
+            <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Furniture Products Index</h3>
+            {loading ? (
+              <div className="flex justify-center items-center py-16 text-amber-600 dark:text-amber-300 font-mono text-xs gap-3">
+                <RefreshCw className="w-5 h-5 animate-spin" /> LOADING ADMIN CATALOG...
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead>
+                    <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
+                      <th className="pb-3 px-2">ID</th>
+                      <th className="pb-3 px-2">Item</th>
+                      <th className="pb-3 px-2">Category</th>
+                      <th className="pb-3 px-2">Price</th>
+                      <th className="pb-3 px-2">Sales</th>
+                      <th className="pb-3 px-2">Trending</th>
+                      <th className="pb-3 px-2">Status</th>
+                      <th className="pb-3 px-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
+                    {products.map((item) => (
+                      <tr key={item.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
+                        <td className="py-3 px-2 font-bold text-amber-700 dark:text-amber-300">#{item.id}</td>
+                        <td className="py-3 px-2 flex items-center gap-3">
+                          <img src={item.image_url} alt="" className="w-10 h-10 rounded-xl object-cover border border-stone-300 dark:border-zinc-800" />
+                          <div>
+                            <span className="font-bold text-zinc-900 dark:text-zinc-100 block truncate max-w-xs">{item.name}</span>
+                            <span className="text-[10px] text-zinc-500 truncate block max-w-xs">{item.material}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2 font-semibold">{item.category}</td>
+                        <td className="py-3 px-2 font-bold text-zinc-900 dark:text-zinc-100">৳ {Number(item.price).toFixed(0)} BDT</td>
+                        <td className="py-3 px-2 font-bold text-emerald-600 dark:text-emerald-400">{item.sales_count || 0} sold</td>
+                        <td className="py-3 px-2">
+                          <button
+                            onClick={() => handleToggleTrending(item)}
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
+                              item.is_trending
+                                ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 font-black shadow-sm"
+                                : "bg-stone-200 dark:bg-zinc-800 text-zinc-500 border-stone-300 dark:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-100"
+                            }`}
+                          >
+                            {item.is_trending ? "🔥 Trending" : "⚪ Set Trending"}
+                          </button>
+                        </td>
+                        <td className="py-3 px-2">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                            item.in_stock ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" : "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30"
+                          }`}>
+                            {item.in_stock ? "In Stock" : "Out of Stock"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-2 text-right space-x-2">
+                          <button onClick={() => handleOpenEditModal(item)} className="p-2 bg-stone-200 dark:bg-zinc-800 hover:bg-stone-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-lg transition">
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => handleDeleteProduct(item.id)} className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- TAB 2: ORDERS TRACKING & MOBILE BANKING --- */}
+        {activeTab === "orders" && (
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Client Orders & Mobile Payments</h3>
+              <button onClick={fetchAdminData} className="text-xs font-mono text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1">
+                <RefreshCw className="w-3.5 h-3.5" /> Refresh Orders
+              </button>
+            </div>
+
+            {loading ? (
+              <div className="flex justify-center items-center py-16 text-amber-600 dark:text-amber-300 font-mono text-xs gap-3">
+                <RefreshCw className="w-5 h-5 animate-spin" /> LOADING STORE ORDERS...
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="text-center py-16 text-zinc-500 font-mono text-xs">No orders placed in store yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead>
+                    <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
+                      <th className="pb-3 px-2">Order ID</th>
+                      <th className="pb-3 px-2">Date</th>
+                      <th className="pb-3 px-2">Payment Method & TRX ID</th>
+                      <th className="pb-3 px-2">Address</th>
+                      <th className="pb-3 px-2">Amount</th>
+                      <th className="pb-3 px-2">Status</th>
+                      <th className="pb-3 px-2 text-right">Update Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
+                    {orders.map((ord) => (
+                      <tr key={ord.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
+                        <td className="py-4 px-2 font-bold text-amber-700 dark:text-amber-300">#{ord.id}</td>
+                        <td className="py-4 px-2 text-zinc-500">{new Date(ord.created_at).toLocaleDateString()}</td>
+                        <td className="py-4 px-2">
+                          <span className="font-bold text-zinc-900 dark:text-zinc-100 block">{ord.payment_method}</span>
+                          {ord.sender_account && (
+                            <span className="text-[10px] text-zinc-500 block">Sender: {ord.sender_account}</span>
+                          )}
+                          {ord.transaction_id && (
+                            <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold block">TrxID: {ord.transaction_id}</span>
+                          )}
+                        </td>
+                        <td className="py-4 px-2 font-semibold text-zinc-900 dark:text-zinc-100 max-w-xs truncate">
+                          {ord.shipping_address}
+                        </td>
+                        <td className="py-4 px-2 font-bold text-zinc-900 dark:text-zinc-100">
+                          ৳ {Number(ord.total_amount).toFixed(0)} BDT
+                          {ord.coupon_code && (
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block font-normal">Coupon: {ord.coupon_code}</span>
+                          )}
+                        </td>
+                        <td className="py-4 px-2">
+                          <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${
+                            ord.status === "Delivered" || ord.status === "paid"
+                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                              : ord.status === "Returned"
+                              ? "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30"
+                              : ord.status === "Shipped"
+                              ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30"
+                              : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                          }`}>
+                            {ord.status}
+                          </span>
+                        </td>
+                        <td className="py-4 px-2 text-right">
+                          <select
+                            value={ord.status}
+                            onChange={(e) => handleOrderStatusChange(ord.id, e.target.value)}
+                            className="bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 font-bold px-3 py-1.5 rounded-xl focus:outline-none cursor-pointer"
+                          >
+                            <option value="Processing">Processing</option>
+                            <option value="Shipped">Shipped / In Transit</option>
+                            <option value="Delivered">Delivered / Sold</option>
+                            <option value="Returned">Returned by Client</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- TAB 3: COUPONS MANAGEMENT --- */}
+        {activeTab === "coupons" && (
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Coupon Codes & Promos</h3>
+              <button
+                onClick={() => setCouponModalOpen(true)}
+                className="px-5 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full flex items-center gap-1.5 shadow-xl transition"
+              >
+                <Plus className="w-4 h-4" /> Create New Coupon
+              </button>
+            </div>
+
+            {coupons.length === 0 ? (
+              <div className="text-center py-16 text-zinc-500 font-mono text-xs">No active coupons created yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead>
+                    <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
+                      <th className="pb-3 px-2">Coupon Code</th>
+                      <th className="pb-3 px-2">Discount Type</th>
+                      <th className="pb-3 px-2">Discount Value</th>
+                      <th className="pb-3 px-2">Usage Limit</th>
+                      <th className="pb-3 px-2">Expiration Date</th>
+                      <th className="pb-3 px-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
+                    {coupons.map((cpn) => (
+                      <tr key={cpn.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
+                        <td className="py-3 px-2 font-bold text-amber-700 dark:text-amber-300 uppercase text-sm">
+                          {cpn.code}
+                        </td>
+                        <td className="py-3 px-2 font-semibold">
+                          {cpn.discount_type === "percentage" ? "Percentage (%)" : "Fixed Amount (TK)"}
+                        </td>
+                        <td className="py-3 px-2 font-bold text-emerald-600 dark:text-emerald-400">
+                          {cpn.discount_type === "percentage" ? `${cpn.discount_value}% OFF` : `${cpn.discount_value} TK OFF`}
+                        </td>
+                        <td className="py-3 px-2">
+                          {cpn.used_count} / {cpn.max_uses || "∞"} used
+                        </td>
+                        <td className="py-3 px-2 text-zinc-500">
+                          {cpn.expiration_date || "Never"}
+                        </td>
+                        <td className="py-3 px-2 text-right">
+                          <button
+                            onClick={() => handleDeleteCoupon(cpn.id)}
+                            className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition"
+                            title="Delete Coupon"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- TAB 4: CITY SALES ANALYTICS & DEMOGRAPHICS --- */}
+        {activeTab === "cities" && (
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-6 shadow-xl">
+            <div>
+              <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+                BANGLADESH CITY DEMOGRAPHICS & TOP PRODUCT SALES
+              </span>
+              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Regional Sales & Most Popular Products By City</h3>
+            </div>
+
+            {(() => {
+              // Aggregate city metrics from orders data
+              const cityStats = {};
+              orders.forEach((ord) => {
+                const city = ord.city || "Dhaka";
+                if (!cityStats[city]) {
+                  cityStats[city] = { count: 0, revenue: 0, products: {} };
+                }
+                cityStats[city].count += 1;
+                cityStats[city].revenue += ord.total_amount || 0;
+                ord.items?.forEach((it) => {
+                  const pId = it.product_id;
+                  cityStats[city].products[pId] = (cityStats[city].products[pId] || 0) + (it.quantity || 1);
+                });
+              });
+
+              const citiesList = Object.keys(cityStats);
+
+              if (citiesList.length === 0) {
+                return (
+                  <div className="text-center py-16 text-zinc-500 font-mono text-xs">
+                    No order sales recorded yet. Place test orders from different Bangladesh cities to generate analytics.
+                  </div>
+                );
+              }
+
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {citiesList.map((city) => {
+                    const data = cityStats[city];
+                    // Find top selling product ID
+                    let topProdId = null;
+                    let topQty = 0;
+                    Object.entries(data.products).forEach(([pId, qty]) => {
+                      if (qty > topQty) {
+                        topQty = qty;
+                        topProdId = pId;
+                      }
+                    });
+
+                    const topProd = products.find((p) => String(p.id) === String(topProdId));
+
+                    return (
+                      <div key={city} className="bg-stone-200/80 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-5 space-y-4 shadow-md font-mono">
+                        <div className="flex items-center justify-between border-b border-stone-300 dark:border-zinc-800 pb-3">
+                          <span className="font-serif text-lg font-bold text-amber-700 dark:text-amber-300 uppercase">{city}</span>
+                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 border border-emerald-500/20 rounded-full">
+                            {data.count} Orders
+                          </span>
+                        </div>
+
+                        <div className="space-y-2 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-zinc-500">Total City Revenue:</span>
+                            <span className="font-bold text-zinc-900 dark:text-zinc-100">৳{data.revenue.toFixed(0)} BDT</span>
+                          </div>
+
+                          <div className="pt-2 border-t border-stone-300 dark:border-zinc-800/60">
+                            <span className="text-[10px] text-zinc-500 block uppercase mb-1">Most Selling Product:</span>
+                            {topProd ? (
+                              <div className="flex items-center gap-3 bg-stone-100 dark:bg-zinc-900 p-2.5 rounded-xl border border-stone-300 dark:border-zinc-800">
+                                <img src={topProd.image_url} alt={topProd.name} className="w-10 h-10 object-cover rounded-lg border border-stone-300 dark:border-zinc-800 shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">{topProd.name}</p>
+                                  <p className="text-[10px] text-amber-700 dark:text-amber-300">{topQty} Units Sold in {city}</p>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-zinc-500 italic">No specific item data</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* --- TAB 5: HERO AUTO-SLIDER BANNERS --- */}
+        {activeTab === "hero_banners" && (
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 pb-4">
+              <div>
+                <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+                  HOMEPAGE HERO AUTO-SLIDER BANNER CARDS
+                </span>
+                <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Hero Image Card Banners</h3>
+              </div>
+              <button
+                onClick={() => setHeroModalOpen(true)}
+                className="px-5 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl flex items-center gap-1.5 shadow-xl transition"
+              >
+                <Plus className="w-4 h-4" /> Add Hero Slide
+              </button>
+            </div>
+
+            {heroSlides.length === 0 ? (
+              <div className="text-center py-16 text-zinc-500 font-mono text-xs">No hero slides configured. Click Add Hero Slide above.</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {heroSlides.map((slide, idx) => (
+                  <div key={slide.id || idx} className="bg-stone-200/80 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800/80 rounded-2xl overflow-hidden space-y-3 p-4 shadow-md font-mono text-xs">
+                    <div className="relative h-44 rounded-xl overflow-hidden border border-stone-300 dark:border-zinc-800">
+                      <img src={slide.imageUrl} alt={slide.title} className="w-full h-full object-cover" />
+                      <button
+                        onClick={() => handleDeleteHeroSlide(slide.id)}
+                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full shadow-lg"
+                        title="Delete Hero Slide"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-mono tracking-widest text-amber-700 dark:text-amber-400 font-bold uppercase block">{slide.badge}</span>
+                      <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">{slide.title}</h4>
+                      <p className="text-emerald-600 dark:text-emerald-400 font-bold">{slide.price}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+      </main>
+
+      {/* --- ADD HERO SLIDE MODAL --- */}
+      {heroModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-stone-50 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-3xl p-6 shadow-2xl space-y-5 relative">
+            <button onClick={() => setHeroModalOpen(false)} className="absolute top-5 right-5 text-zinc-400 hover:text-zinc-900 p-2 rounded-full border border-stone-300 dark:border-zinc-800">
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono tracking-widest text-amber-700 dark:text-amber-300 uppercase font-bold">HOMEPAGE HERO SLIDER</span>
+              <h2 className="text-xl font-serif font-bold">Add Hero Slide Banner</h2>
+            </div>
+
+            <form onSubmit={handleAddHeroSlide} className="space-y-4 text-xs font-mono">
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Slide Title</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., Jujutsu Kaisen Box Set"
+                  value={heroForm.title}
+                  onChange={(e) => setHeroForm({ ...heroForm, title: e.target.value })}
+                  className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Badge Subtitle</label>
+                <input
+                  type="text"
+                  placeholder="e.g., FEATURED BOX SET"
+                  value={heroForm.badge}
+                  onChange={(e) => setHeroForm({ ...heroForm, badge: e.target.value })}
+                  className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Price Tag</label>
+                <input
+                  type="text"
+                  placeholder="e.g., ৳ 8,500 BDT"
+                  value={heroForm.price}
+                  onChange={(e) => setHeroForm({ ...heroForm, price: e.target.value })}
+                  className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Slide Image URL</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="https://images.unsplash.com/..."
+                  value={heroForm.imageUrl}
+                  onChange={(e) => setHeroForm({ ...heroForm, imageUrl: e.target.value })}
+                  className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+
+              <div className="pt-3 flex justify-end gap-3 border-t border-stone-200 dark:border-zinc-800">
+                <button type="button" onClick={() => setHeroModalOpen(false)} className="px-5 py-2.5 rounded-full border border-stone-300 text-zinc-700 dark:text-zinc-300 font-bold uppercase">Cancel</button>
+                <button type="submit" className="px-6 py-2.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold uppercase">Add Slide</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- ADD / EDIT PRODUCT MODAL --- */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl bg-stone-50 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-3xl p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto relative">
+            <button onClick={() => setModalOpen(false)} className="absolute top-6 right-6 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 p-2 rounded-full border border-stone-300 dark:border-zinc-800">
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono tracking-widest text-amber-700 dark:text-amber-300 uppercase font-bold">
+                {editingProduct ? "UPDATE ITEM" : "CREATE NEW ITEM"}
+              </span>
+              <h2 className="text-2xl font-serif font-bold">{editingProduct ? `Edit Product #${editingProduct.id}` : "Add Furniture Product"}</h2>
+            </div>
+
+            <form onSubmit={handleSubmitProductForm} className="space-y-5 text-xs font-mono">
+              <div className="space-y-3">
+                <label className="block text-zinc-500 uppercase tracking-wider font-semibold">Product Image Gallery (Drag & Drop or Multi-Select)</label>
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer.files) handleFilesSelected(Array.from(e.dataTransfer.files));
+                  }}
+                  className="border-2 border-dashed border-stone-300 dark:border-zinc-700 hover:border-amber-500 rounded-2xl p-6 text-center space-y-3 cursor-pointer"
+                >
+                  <UploadCloud className="w-8 h-8 text-amber-600 dark:text-amber-300 mx-auto" />
+                  <p className="font-bold text-zinc-800 dark:text-zinc-200">Drag & Drop product images here or browse directory</p>
+                  <input type="file" multiple accept="image/*, .jpg, .jpeg, .png, .webp, .avif, .gif, .svg, .bmp, .heic, .heif, .tiff, .ico" onChange={(e) => e.target.files && handleFilesSelected(Array.from(e.target.files))} className="hidden" id="multi-image-input" />
+                  <label htmlFor="multi-image-input" className="inline-block px-5 py-2 bg-stone-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold rounded-xl cursor-pointer">
+                    Select Local Files
+                  </label>
+                </div>
+
+                {uploadingImages && <div className="text-amber-600 font-mono font-bold flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin" /> Uploading images...</div>}
+
+                {uploadedPreviews.length > 0 && (
+                  <div className="grid grid-cols-4 gap-3 pt-2">
+                    {uploadedPreviews.map((url, idx) => (
+                      <div key={idx} className="relative rounded-xl overflow-hidden border border-stone-300 dark:border-zinc-800 h-20">
+                        <img src={url} alt="" className="w-full h-full object-cover" />
+                        <button type="button" onClick={() => handleRemoveImage(idx)} className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Product Name</label>
+                  <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
+                </div>
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Category</label>
+                  <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100">
+                    {["Shonen", "Seinen", "Dark Fantasy", "Box Sets", "Action / Adventure", "Romance / Slice of Life"].map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Price (TK)</label>
+                  <input type="number" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
+                </div>
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Original Price (TK)</label>
+                  <input type="number" value={formData.original_price} onChange={(e) => setFormData({ ...formData, original_price: Number(e.target.value) })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Cover Image URL</label>
+                <input type="text" required value={formData.image_url} onChange={(e) => setFormData({ ...formData, image_url: e.target.value })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
+              </div>
+
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Description</label>
+                <textarea rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-2">
+                <input
+                  type="checkbox"
+                  id="modal_is_trending"
+                  checked={formData.is_trending || false}
+                  onChange={(e) => setFormData({ ...formData, is_trending: e.target.checked })}
+                  className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
+                />
+                <label htmlFor="modal_is_trending" className="text-zinc-800 dark:text-zinc-200 font-bold cursor-pointer">
+                  🔥 Feature in Trending Section on Homepage
+                </label>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3 border-t border-stone-200 dark:border-zinc-800">
+                <button type="button" onClick={() => setModalOpen(false)} className="px-6 py-3 rounded-full border border-stone-300 text-zinc-700 dark:text-zinc-300 font-bold uppercase">Cancel</button>
+                <button type="submit" className="px-8 py-3 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold uppercase">{editingProduct ? "Save Changes" : "Create Product"}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- CREATE COUPON MODAL --- */}
+      {couponModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-stone-50 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-3xl p-8 shadow-2xl space-y-6 relative">
+            <button onClick={() => setCouponModalOpen(false)} className="absolute top-6 right-6 text-zinc-400 hover:text-zinc-900 p-2 rounded-full border border-stone-300 dark:border-zinc-800">
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono tracking-widest text-amber-700 dark:text-amber-300 uppercase font-bold">PROMO CODE CREATOR</span>
+              <h2 className="text-2xl font-serif font-bold">Create Coupon</h2>
+            </div>
+
+            <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs font-mono">
+              <div>
+                <label className="block text-zinc-500 uppercase mb-1 font-semibold">Coupon Code</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., SUMMER15"
+                  value={couponForm.code}
+                  onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+                  className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100 uppercase"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Discount Type</label>
+                  <select
+                    value={couponForm.discount_type}
+                    onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })}
+                    className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                  >
+                    <option value="percentage">Percentage (%)</option>
+                    <option value="fixed_tk">Fixed TK</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Discount Value</label>
+                  <input
+                    type="number"
+                    required
+                    value={couponForm.discount_value}
+                    onChange={(e) => setCouponForm({ ...couponForm, discount_value: Number(e.target.value) })}
+                    className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Max Uses Limit</label>
+                  <input
+                    type="number"
+                    value={couponForm.max_uses}
+                    onChange={(e) => setCouponForm({ ...couponForm, max_uses: Number(e.target.value) })}
+                    className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Expiration Date</label>
+                  <input
+                    type="date"
+                    value={couponForm.expiration_date}
+                    onChange={(e) => setCouponForm({ ...couponForm, expiration_date: e.target.value })}
+                    className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3 border-t border-stone-200 dark:border-zinc-800">
+                <button type="button" onClick={() => setCouponModalOpen(false)} className="px-6 py-3 rounded-full border border-stone-300 text-zinc-700 dark:text-zinc-300 font-bold uppercase">Cancel</button>
+                <button type="submit" className="px-8 py-3 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold uppercase">Generate Coupon</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <Footer />
+    </div>
+  );
+}
