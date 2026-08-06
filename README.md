@@ -26,6 +26,8 @@ A modern, high-end editorial e-commerce platform built for Manga collectors and 
 
 ---
 
+
+
 ## Key Features Breakdown
 
 ### Frontend Features (React 19 + Vite)

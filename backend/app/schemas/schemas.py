@@ -41,9 +41,9 @@ class ProductBase(BaseModel):
     image_url: str
     images_json: Optional[str] = '[]'
     colors_json: Optional[str] = '[]'
-    dimensions_json: Optional[str] = '{"width": "80 cm", "height": "85 cm", "depth": "75 cm"}'
-    material: Optional[str] = "Solid Oak Wood & Fabric"
-    care_instructions: Optional[str] = "Wipe clean with a soft dry cloth."
+    dimensions_json: Optional[str] = '{}'
+    material: Optional[str] = None
+    care_instructions: Optional[str] = None
     rating: Optional[float] = 4.8
     reviews_count: Optional[int] = 32
     in_stock: Optional[bool] = True

@@ -92,7 +92,8 @@ export default function ItemDetailsPage() {
 
   const images = parseJsonSafe(product.images_json, [product.image_url || "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800"]);
   const colors = parseJsonSafe(product.colors_json, []);
-  const dimensions = parseJsonSafe(product.dimensions_json, { width: "80 cm", height: "85 cm", depth: "75 cm" });
+  const dimensions = parseJsonSafe(product.dimensions_json, null);
+  const dimensionEntries = dimensions && typeof dimensions === "object" ? Object.entries(dimensions) : [];
   const isSaved = isInWishlist(product.id);
 
   const handlePrevImage = () => {
@@ -287,26 +288,44 @@ export default function ItemDetailsPage() {
               </div>
             )}
 
-            {/* Specifications Summary */}
-            <div className="space-y-3 pt-4 border-t border-stone-200 dark:border-zinc-800/80">
-              <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 block font-semibold">
-                Product Specifications
+            {/* Stock Availability Indicator from API */}
+            <div className="flex items-center gap-2 text-xs font-mono pt-2 border-t border-stone-200 dark:border-zinc-800/80">
+              <span className={`w-2 h-2 rounded-full ${product.in_stock !== false ? "bg-emerald-500 animate-pulse" : "bg-red-500"}`} />
+              <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                {product.in_stock !== false ? `In Stock (${product.stock_quantity ?? 0} available)` : "Out of Stock"}
               </span>
-              <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono">
-                <div className="bg-stone-200 dark:bg-zinc-950 p-2.5 rounded-none border border-stone-300 dark:border-zinc-800/80">
-                  <span className="text-[9px] text-zinc-500 block uppercase">WIDTH</span>
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200">{dimensions.width}</span>
-                </div>
-                <div className="bg-stone-200 dark:bg-zinc-950 p-2.5 rounded-none border border-stone-300 dark:border-zinc-800/80">
-                  <span className="text-[9px] text-zinc-500 block uppercase">HEIGHT</span>
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200">{dimensions.height}</span>
-                </div>
-                <div className="bg-stone-200 dark:bg-zinc-950 p-2.5 rounded-none border border-stone-300 dark:border-zinc-800/80">
-                  <span className="text-[9px] text-zinc-500 block uppercase">DEPTH</span>
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200">{dimensions.depth}</span>
-                </div>
-              </div>
             </div>
+
+            {/* Dynamic Product Specifications from API */}
+            {(dimensionEntries.length > 0 || product.material || product.care_instructions) && (
+              <div className="space-y-3 pt-4 border-t border-stone-200 dark:border-zinc-800/80">
+                <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 block font-semibold">
+                  Product Specifications
+                </span>
+                {dimensionEntries.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-mono">
+                    {dimensionEntries.map(([key, val]) => (
+                      <div key={key} className="bg-stone-200 dark:bg-zinc-950 p-2.5 rounded-none border border-stone-300 dark:border-zinc-800/80">
+                        <span className="text-[9px] text-zinc-500 block uppercase">{key}</span>
+                        <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate block">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {product.material && (
+                  <div className="text-xs font-mono text-zinc-600 dark:text-zinc-400 pt-1">
+                    <span className="font-bold text-zinc-800 dark:text-zinc-200 uppercase text-[10px]">Edition / Cover: </span>
+                    {product.material}
+                  </div>
+                )}
+                {product.care_instructions && (
+                  <div className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
+                    <span className="font-bold text-zinc-800 dark:text-zinc-200 uppercase text-[10px]">Care: </span>
+                    {product.care_instructions}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Quantity & Actions */}
             <div className="pt-6 border-t border-stone-200 dark:border-zinc-800/80 space-y-4">
@@ -373,7 +392,7 @@ export default function ItemDetailsPage() {
             <div className="grid grid-cols-2 gap-3 pt-4 border-t border-stone-200 dark:border-zinc-800/80 text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
               <div className="flex items-center gap-2">
                 <Truck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
-                Worldwide Shipping
+                Nationwide Shipping
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />

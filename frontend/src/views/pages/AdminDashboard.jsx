@@ -172,12 +172,17 @@ export default function AdminDashboard() {
     setFormData({
       name: "",
       category: "Shonen",
-      price: 299,
-      original_price: 399,
-      image_url: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800",
+      price: 950,
+      original_price: 1150,
+      image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&q=80&w=800",
       images_json: "[]",
       description: "",
-      material: "Authentic English Edition",
+      material: "Standard Tankobon Paperback",
+      care_instructions: "Store in dry bookshelf.",
+      pages: "200 pages",
+      publisher: "VIZ Media",
+      language: "English",
+      isbn: "978-1974720149",
       stock_quantity: 20,
       in_stock: true,
       is_featured: false,
@@ -197,6 +202,13 @@ export default function AdminDashboard() {
     }
     setUploadedPreviews(existingImages);
 
+    let specs = {};
+    try {
+      specs = product.dimensions_json ? JSON.parse(product.dimensions_json) : {};
+    } catch {
+      specs = {};
+    }
+
     setFormData({
       name: product.name,
       category: product.category,
@@ -205,7 +217,12 @@ export default function AdminDashboard() {
       image_url: product.image_url,
       images_json: JSON.stringify(existingImages),
       description: product.description || "",
-      material: product.material || "Solid Wood",
+      material: product.material || "Standard Tankobon Paperback",
+      care_instructions: product.care_instructions || "Store in dry bookshelf.",
+      pages: specs.pages || "",
+      publisher: specs.publisher || "",
+      language: specs.language || "English",
+      isbn: specs.isbn || "",
       stock_quantity: product.stock_quantity || 15,
       in_stock: product.in_stock ?? true,
       is_featured: product.is_featured ?? false,
@@ -270,11 +287,36 @@ export default function AdminDashboard() {
   const handleSubmitProductForm = async (e) => {
     e.preventDefault();
     try {
+      const dimensions_json = JSON.stringify({
+        ...(formData.pages ? { pages: formData.pages } : {}),
+        ...(formData.publisher ? { publisher: formData.publisher } : {}),
+        ...(formData.language ? { language: formData.language } : {}),
+        ...(formData.isbn ? { isbn: formData.isbn } : {}),
+      });
+
+      const payload = {
+        name: formData.name,
+        category: formData.category,
+        price: Number(formData.price),
+        original_price: Number(formData.original_price),
+        image_url: formData.image_url,
+        images_json: formData.images_json,
+        description: formData.description,
+        material: formData.material,
+        care_instructions: formData.care_instructions,
+        dimensions_json,
+        stock_quantity: Number(formData.stock_quantity || 15),
+        in_stock: formData.in_stock ?? true,
+        is_featured: formData.is_featured ?? false,
+        is_new: formData.is_new ?? false,
+        is_trending: formData.is_trending ?? false,
+      };
+
       if (editingProduct) {
-        const updated = await api.updateProduct(editingProduct.id, formData);
+        const updated = await api.updateProduct(editingProduct.id, payload);
         setProducts((prev) => prev.map((p) => (p.id === editingProduct.id ? updated : p)));
       } else {
-        const created = await api.createProduct(formData);
+        const created = await api.createProduct(payload);
         setProducts((prev) => [created, ...prev]);
       }
       setModalOpen(false);
@@ -908,7 +950,7 @@ export default function AdminDashboard() {
               <span className="text-[10px] font-mono tracking-widest text-amber-700 dark:text-amber-300 uppercase font-bold">
                 {editingProduct ? "UPDATE ITEM" : "CREATE NEW ITEM"}
               </span>
-              <h2 className="text-2xl font-serif font-bold">{editingProduct ? `Edit Product #${editingProduct.id}` : "Add Furniture Product"}</h2>
+              <h2 className="text-2xl font-serif font-bold">{editingProduct ? `Edit Product #${editingProduct.id}` : "Add Manga Product"}</h2>
             </div>
 
             <form onSubmit={handleSubmitProductForm} className="space-y-5 text-xs font-mono">
@@ -979,17 +1021,102 @@ export default function AdminDashboard() {
                 <textarea rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
               </div>
 
-              <div className="flex items-center gap-2.5 pt-2">
-                <input
-                  type="checkbox"
-                  id="modal_is_trending"
-                  checked={formData.is_trending || false}
-                  onChange={(e) => setFormData({ ...formData, is_trending: e.target.checked })}
-                  className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
-                />
-                <label htmlFor="modal_is_trending" className="text-zinc-800 dark:text-zinc-200 font-bold cursor-pointer">
-                  🔥 Feature in Trending Section on Homepage
-                </label>
+              {/* Manga Specifications & Editions Section */}
+              <div className="space-y-3 pt-3 border-t border-stone-200 dark:border-zinc-800">
+                <span className="text-[10px] font-mono tracking-widest text-amber-700 dark:text-amber-300 uppercase font-bold block">
+                  MANGA SPECIFICATIONS & EDITIONS
+                </span>
+                
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-zinc-500 uppercase mb-1 font-semibold">Pages</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 192 pages"
+                      value={formData.pages || ""}
+                      onChange={(e) => setFormData({ ...formData, pages: e.target.value })}
+                      className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-zinc-500 uppercase mb-1 font-semibold">Publisher</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. VIZ Media"
+                      value={formData.publisher || ""}
+                      onChange={(e) => setFormData({ ...formData, publisher: e.target.value })}
+                      className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-zinc-500 uppercase mb-1 font-semibold">Language</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. English"
+                      value={formData.language || ""}
+                      onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+                      className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-zinc-500 uppercase mb-1 font-semibold">ISBN</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 978-1421582696"
+                      value={formData.isbn || ""}
+                      onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
+                      className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div>
+                    <label className="block text-zinc-500 uppercase mb-1 font-semibold">Edition / Cover Material</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Standard Tankobon Paperback"
+                      value={formData.material || ""}
+                      onChange={(e) => setFormData({ ...formData, material: e.target.value })}
+                      className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-zinc-500 uppercase mb-1 font-semibold">Care Instructions</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Store in dry place."
+                      value={formData.care_instructions || ""}
+                      onChange={(e) => setFormData({ ...formData, care_instructions: e.target.value })}
+                      className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-6 pt-2">
+                <div>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Stock Quantity</label>
+                  <input
+                    type="number"
+                    value={formData.stock_quantity || 15}
+                    onChange={(e) => setFormData({ ...formData, stock_quantity: Number(e.target.value) })}
+                    className="w-32 bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2 text-zinc-900 dark:text-zinc-100 font-bold"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-5">
+                  <input
+                    type="checkbox"
+                    id="modal_is_trending"
+                    checked={formData.is_trending || false}
+                    onChange={(e) => setFormData({ ...formData, is_trending: e.target.checked })}
+                    className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
+                  />
+                  <label htmlFor="modal_is_trending" className="text-zinc-800 dark:text-zinc-200 font-bold cursor-pointer">
+                    🔥 Feature in Trending Section
+                  </label>
+                </div>
               </div>
 
               <div className="pt-4 flex justify-end gap-3 border-t border-stone-200 dark:border-zinc-800">
