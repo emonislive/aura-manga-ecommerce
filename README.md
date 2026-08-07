@@ -84,13 +84,19 @@ A modern, high-end editorial e-commerce platform built for Manga collectors and 
 ### Frontend Features (React 19 + Vite)
 - **Editorial Scandinavian Aesthetic**: High-end minimalist dark/light design with glassmorphic cards, sharp square borders (`rounded-none`), clean rounded buttons (`rounded-xl`), and micro-animations.
 - **Dark / Light Mode Toggle**: Seamless theme switcher persisted in `localStorage` with light/dark adaptive tokens across all UI banners, cards, checkout, and navigation.
+- **Global Toast Notification System**: Floating glassmorphic toast notifications with product thumbnails, title badges, and direct action triggers ("View Cart", "View Wishlist", "View Order Details").
+- **Persistent Wishlist & Slide-Out Drawer**: Wishlist stored in `localStorage` (`manga_wishlist`) with dedicated slide-over `WishlistDrawer` component and one-click move-to-cart actions.
+- **Min-Max Catalog Price Filtering**: Dual range sliders and numeric inputs on the catalog page allowing precise price boundaries (`minPrice` and `maxPrice`).
+- **Per-Item 1-to-5 Star Review Breakdown**: Interactive rating distribution bar chart and star filter buttons (`All`, `5★`, `4★`, `3★`, `2★`, `1★`) on product detail pages.
+- **Checkout UX & Digits-Only Phone Input**: Enforced numeric phone input (`replace(/\D/g, "")`), auto-sliding shipping zone selector (Inside Dhaka 80 TK vs Outside Dhaka 120 TK), and grouped payment options (**Online Payment** vs **Cash on Delivery**).
+- **My Orders Spending Analytics & Item Detail Links**: Cumulative total spending scorecard (`৳ BDT`), total orders count, active delivery tracking, and clickable manga titles redirecting directly to item detail pages.
 - **Top Navigation Bar**: Standardized e-commerce navigation structure (**Home**, **Products**, **About Us**, **Contact**).
 - **Homepage Hero Auto-Slider**: Dynamic auto-sliding hero cards cycling every 4 seconds with Next/Previous arrows, indicator dots, price tags, and live volume links.
 - **Trending Manga Auto-Slider**: Interactive auto-slider showcasing top-bought and admin-featured volumes with genre filters (`All`, `Shonen`, `Seinen`, `Dark Fantasy`, `Box Sets`).
 - **Product Cards Action Buttons**: Dual action buttons on every product card in List Page and Home Page:
   - **Buy Now**: Adds item to cart and redirects straight to checkout/payment.
   - **Add To Cart**: Adds item to cart drawer.
-- **Customer Testimonials Slider**: Auto-sliding testimonial carousel filtered strictly to 4 & 5-star ratings and capped at the top 10 recent customer comments.
+- **Customer Testimonials Slider**: Auto-sliding testimonial carousel filtered strictly to 4 & 5-star ratings and capped at the top 10 recent customer comments with hover pause functionality.
 - **Universal Image Format Support**: Universal drag-and-drop & directory file selection supporting all image formats (`PNG`, `JPG`, `JPEG`, `WebP`, `AVIF`, `GIF`, `SVG`, `BMP`, `HEIC`, `TIFF`, `ICO`).
 - **Bangladesh City Delivery Selection**: District selection covering all Bangladesh divisions/districts for precise admin location-based sales tracking.
 - **Payment Gateway Integration**: Direct checkout matching Bangladesh payment standards (`bKash`, `Nagad`, `Rocket`, `Cash on Delivery`) featuring:
@@ -103,12 +109,18 @@ A modern, high-end editorial e-commerce platform built for Manga collectors and 
 
 ---
 
-### Backend Features (Python FastAPI + SQLAlchemy)
+### Backend & Admin Features (Python FastAPI + Admin Control Hub)
 - **MVC Architecture**: Strict separation of database Models ([models.py](file:///C:/Users/Emon/Downloads/Compressed/Furniture_shop_FE-main/backend/app/models/models.py)), validation Schemas ([schemas.py](file:///C:/Users/Emon/Downloads/Compressed/Furniture_shop_FE-main/backend/app/schemas/schemas.py)), and REST Controllers ([api/v1/](file:///C:/Users/Emon/Downloads/Compressed/Furniture_shop_FE-main/backend/app/api/v1)).
 - **JWT Bearer Authentication**: OAuth2 Password bearer scheme with `HS256` signed tokens and `bcrypt` password hashing.
 - **PostgreSQL / SQLite Database Engine**: Configured via `DATABASE_URL` with automatic engine fallback.
 - **Strict Pydantic v2 Validation**: Typed request payloads and response contracts for catalog pagination, reviews, coupons, wishlist, hero banners, and orders.
-- **Full Admin Control Panel (`/admin`)**:
+- **Smart Admin Control Hub (`/admin`)**:
+  - **Instant Global Search Toolbar**: Real-time search bar filtering orders (by Order ID, Customer Phone, City, Payment Method, or Trx ID) and catalog items (by Title, Category, ID) in real time without manual navigation.
+  - **One-Click Status Filter Chips**: Quick status filter buttons (`All Orders`, `Processing Only`, `Delivered Only`) to isolate pending dispatches instantly.
+  - **Sales Velocity Ranking Matrix**: Ranks all catalog items dynamically from **#1 Bestseller** down to **#N Least Sold** based on cumulative sales volume.
+  - **Poor Performers Stock-to-Sales Warning**: Automatically flags items with high unsold stock relative to low customer demand (e.g. 0 or 1 sales with stock ≥ 5) for promotional discounting.
+  - **Product Performance & Review Analytics**: Dedicated ratings tab displaying store satisfaction scorecards (High Performers ≥ 4.5★ vs Needs Attention < 4.0★) and 1-to-5 star customer review feeds.
+  - **Detailed Order Timestamps**: Complete date & time timestamps (`Aug 7, 2026, 10:45 PM`) for order placement and specific **Returned At / Cancelled At** status updates.
   - **Product Catalog Management**: Create, edit, and delete Manga products with `is_trending` flags.
   - **Hero Slider Manager**: Add and delete custom homepage hero slide cards with custom image URLs, titles, badges, prices, and links.
   - **City Sales Analytics**: Track most selling products by Bangladesh cities/districts (`/api/v1/orders/analytics/by-city`).
