@@ -4,7 +4,7 @@ import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { Plus, Edit3, Trash2, ShieldCheck, Package, DollarSign, Layers, CheckCircle, RefreshCw, X, UploadCloud, RotateCcw, Truck, Tag, Ticket, Star, AlertTriangle, TrendingUp, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Plus, Edit3, Trash2, ShieldCheck, Package, DollarSign, Layers, CheckCircle, RefreshCw, X, UploadCloud, RotateCcw, Truck, Tag, Ticket, Star, AlertTriangle, TrendingUp, ThumbsUp, ThumbsDown, Trophy, TrendingDown, BarChart3, Search, SlidersHorizontal, Sparkles, Bell, Filter, Eye } from "lucide-react";
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -19,6 +19,8 @@ export default function AdminDashboard() {
   const [coupons, setCoupons] = useState([]);
   const [allReviews, setAllReviews] = useState([]);
   const [adminStarFilter, setAdminStarFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
 
   // Modals State
@@ -391,8 +393,9 @@ export default function AdminDashboard() {
             <h1 className="text-3xl sm:text-4xl font-serif text-zinc-900 dark:text-zinc-100">
               {activeTab === "catalog" && "Manga & Graphic Novel Catalog Index"}
               {activeTab === "orders" && "Order & Payment Tracking"}
-              {activeTab === "coupons" && "Coupon Code Management"}
+              {activeTab === "sales_ranking" && "Sales Velocity Ranking & Stock Performance"}
               {activeTab === "reviews" && "Product Ratings & Customer Reviews Analytics"}
+              {activeTab === "coupons" && "Coupon Code Management"}
               {activeTab === "cities" && "City Order Analytics"}
               {activeTab === "hero_banners" && "Hero Banner Management"}
             </h1>
@@ -420,6 +423,16 @@ export default function AdminDashboard() {
                 }`}
               >
                 Orders ({orders.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("sales_ranking")}
+                className={`px-4 py-2 rounded-xl font-bold transition ${
+                  activeTab === "sales_ranking"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                Sales Ranking & Velocity
               </button>
               <button
                 onClick={() => setActiveTab("reviews")}
@@ -483,49 +496,117 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Dashboard Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">NET REVENUE</span>
-              <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+        {/* --- GLOBAL SEARCH & EXECUTIVE ACTION DIGEST --- */}
+        <div className="space-y-6">
+          
+          {/* Instant Search & Quick Filter Toolbar */}
+          <div className="bg-stone-100 dark:bg-zinc-900/80 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-4 backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg font-mono text-xs">
+            <div className="relative w-full md:w-96">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <input
+                type="text"
+                placeholder="Search orders by ID/Name/Phone/TrxID or catalog items..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl pl-10 pr-8 py-2.5 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500 placeholder:text-zinc-500"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-            <p className="text-3xl font-serif font-bold text-emerald-600 dark:text-emerald-400">৳ {totalRevenue.toFixed(0)} BDT</p>
-            <span className="text-xs text-zinc-500 font-mono">From completed/delivered sales</span>
+
+            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+              <span className="text-[10px] text-zinc-500 uppercase font-bold mr-1">Quick Status Filter:</span>
+              <button
+                onClick={() => setOrderStatusFilter("all")}
+                className={`px-3 py-1.5 rounded-xl font-bold transition ${
+                  orderStatusFilter === "all"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-md"
+                    : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+                }`}
+              >
+                All Orders
+              </button>
+
+              <button
+                onClick={() => { setOrderStatusFilter("Processing"); setActiveTab("orders"); }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition ${
+                  orderStatusFilter === "Processing"
+                    ? "bg-amber-500 text-zinc-950 shadow-md"
+                    : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-amber-700 dark:text-amber-400"
+                }`}
+              >
+                Processing ({orders.filter((o) => o.status === "Processing").length})
+              </button>
+
+              <button
+                onClick={() => { setOrderStatusFilter("Delivered"); setActiveTab("orders"); }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition ${
+                  orderStatusFilter === "Delivered"
+                    ? "bg-emerald-500 text-zinc-950 shadow-md"
+                    : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                Delivered ({orders.filter((o) => o.status === "Delivered" || o.status === "paid").length})
+              </button>
+            </div>
           </div>
 
-          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">DELIVERED / SOLD</span>
-              <CheckCircle className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+          {/* At-A-Glance Dashboard Metrics & Action Digest */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 font-mono">
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-6 space-y-2 backdrop-blur-xl shadow-xl">
+              <div className="flex items-center justify-between text-zinc-500">
+                <span className="text-[10px] tracking-widest uppercase font-semibold">NET STORE REVENUE</span>
+                <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-emerald-600 dark:text-emerald-400">৳ {totalRevenue.toFixed(0)} BDT</p>
+              <span className="text-xs text-zinc-500">From completed/delivered sales</span>
             </div>
-            <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{deliveredOrders.length}</p>
-            <span className="text-xs text-zinc-500 font-mono">Completed client purchases</span>
+
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-6 space-y-2 backdrop-blur-xl shadow-xl">
+              <div className="flex items-center justify-between text-zinc-500">
+                <span className="text-[10px] tracking-widest uppercase font-semibold">DELIVERED / COMPLETED</span>
+                <CheckCircle className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{deliveredOrders.length}</p>
+              <span className="text-xs text-zinc-500">Completed client purchases</span>
+            </div>
+
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-6 space-y-2 backdrop-blur-xl shadow-xl">
+              <div className="flex items-center justify-between text-zinc-500">
+                <span className="text-[10px] tracking-widest uppercase font-semibold">RETURNED ORDERS</span>
+                <RotateCcw className="w-4 h-4 text-red-500" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-red-500">{returnedOrders.length}</p>
+              <span className="text-xs text-zinc-500">Returned by clients</span>
+            </div>
+
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-6 space-y-2 backdrop-blur-xl shadow-xl">
+              <div className="flex items-center justify-between text-zinc-500">
+                <span className="text-[10px] tracking-widest uppercase font-semibold">ACTIVE COUPONS</span>
+                <Ticket className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{coupons.filter(c => c.is_active).length}</p>
+              <span className="text-xs text-zinc-500">Discount promos enabled</span>
+            </div>
           </div>
 
-          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">RETURNED ORDERS</span>
-              <RotateCcw className="w-4 h-4 text-red-500" />
-            </div>
-            <p className="text-3xl font-serif font-bold text-red-500">{returnedOrders.length}</p>
-            <span className="text-xs text-zinc-500 font-mono">Returned by clients</span>
-          </div>
-
-          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-2 backdrop-blur-xl shadow-xl">
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold">ACTIVE COUPONS</span>
-              <Ticket className="w-4 h-4 text-amber-600 dark:text-amber-300" />
-            </div>
-            <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{coupons.filter(c => c.is_active).length}</p>
-            <span className="text-xs text-zinc-500 font-mono">Discount promos enabled</span>
-          </div>
         </div>
 
         {/* --- TAB 1: CATALOG MANAGEMENT --- */}
         {activeTab === "catalog" && (
           <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 backdrop-blur-xl space-y-6 shadow-xl">
-            <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Furniture Products Index</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Furniture Products Index</h3>
+              <span className="text-xs font-mono text-zinc-500 font-bold">
+                Showing {products.filter((p) => !searchQuery.trim() || String(p.id).includes(searchQuery) || p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || p.category?.toLowerCase().includes(searchQuery.toLowerCase())).length} of {products.length} Products
+              </span>
+            </div>
             {loading ? (
               <div className="flex justify-center items-center py-16 text-amber-600 dark:text-amber-300 font-mono text-xs gap-3">
                 <RefreshCw className="w-5 h-5 animate-spin" /> LOADING ADMIN CATALOG...
@@ -546,7 +627,9 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
-                    {products.map((item) => (
+                    {products
+                      .filter((p) => !searchQuery.trim() || String(p.id).includes(searchQuery) || p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || p.category?.toLowerCase().includes(searchQuery.toLowerCase()))
+                      .map((item) => (
                       <tr key={item.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
                         <td className="py-3 px-2 font-bold text-amber-700 dark:text-amber-300">#{item.id}</td>
                         <td className="py-3 px-2 flex items-center gap-3">
@@ -600,9 +683,29 @@ export default function AdminDashboard() {
           <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-6 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Client Orders & Mobile Payments</h3>
-              <button onClick={fetchAdminData} className="text-xs font-mono text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1">
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh Orders
-              </button>
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-mono text-zinc-500 font-bold">
+                  Showing {orders.filter((ord) => {
+                    if (orderStatusFilter !== "all") {
+                      if (orderStatusFilter === "Delivered" && (ord.status !== "Delivered" && ord.status !== "paid")) return false;
+                      if (orderStatusFilter !== "Delivered" && ord.status !== orderStatusFilter) return false;
+                    }
+                    if (!searchQuery.trim()) return true;
+                    const q = searchQuery.toLowerCase();
+                    return (
+                      String(ord.id).includes(q) ||
+                      ord.shipping_address?.toLowerCase().includes(q) ||
+                      ord.city?.toLowerCase().includes(q) ||
+                      ord.payment_method?.toLowerCase().includes(q) ||
+                      ord.sender_account?.toLowerCase().includes(q) ||
+                      ord.transaction_id?.toLowerCase().includes(q)
+                    );
+                  }).length} of {orders.length} Orders
+                </span>
+                <button onClick={fetchAdminData} className="text-xs font-mono text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1">
+                  <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                </button>
+              </div>
             </div>
 
             {loading ? (
@@ -617,7 +720,7 @@ export default function AdminDashboard() {
                   <thead>
                     <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
                       <th className="pb-3 px-2">Order ID</th>
-                      <th className="pb-3 px-2">Date</th>
+                      <th className="pb-3 px-2">Placed & Status Timestamps</th>
                       <th className="pb-3 px-2">Payment Method & TRX ID</th>
                       <th className="pb-3 px-2">Address</th>
                       <th className="pb-3 px-2">Amount</th>
@@ -626,10 +729,36 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
-                    {orders.map((ord) => (
+                    {orders
+                      .filter((ord) => {
+                        if (orderStatusFilter !== "all") {
+                          if (orderStatusFilter === "Delivered" && (ord.status !== "Delivered" && ord.status !== "paid")) return false;
+                          if (orderStatusFilter !== "Delivered" && ord.status !== orderStatusFilter) return false;
+                        }
+                        if (!searchQuery.trim()) return true;
+                        const q = searchQuery.toLowerCase();
+                        return (
+                          String(ord.id).includes(q) ||
+                          ord.shipping_address?.toLowerCase().includes(q) ||
+                          ord.city?.toLowerCase().includes(q) ||
+                          ord.payment_method?.toLowerCase().includes(q) ||
+                          ord.sender_account?.toLowerCase().includes(q) ||
+                          ord.transaction_id?.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((ord) => (
                       <tr key={ord.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
                         <td className="py-4 px-2 font-bold text-amber-700 dark:text-amber-300">#{ord.id}</td>
-                        <td className="py-4 px-2 text-zinc-500">{new Date(ord.created_at).toLocaleDateString()}</td>
+                        <td className="py-4 px-2 text-zinc-500">
+                          <span className="font-bold text-zinc-900 dark:text-zinc-100 block">
+                            {new Date(ord.created_at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true })}
+                          </span>
+                          {(ord.status === "Returned" || ord.status === "Cancelled") && (
+                            <span className="text-[10px] text-red-500 font-bold block mt-0.5">
+                              {ord.status} At: {new Date(ord.updated_at || ord.created_at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true })}
+                            </span>
+                          )}
+                        </td>
                         <td className="py-4 px-2">
                           <span className="font-bold text-zinc-900 dark:text-zinc-100 block">{ord.payment_method}</span>
                           {ord.sender_account && (
@@ -835,6 +964,227 @@ export default function AdminDashboard() {
                 </div>
               );
             })()}
+          </div>
+        )}
+
+        {/* --- TAB: SALES VELOCITY RANKING & POOR PERFORMERS --- */}
+        {activeTab === "sales_ranking" && (
+          <div className="space-y-8">
+            
+            {/* Calculate Sales & Stock Metrics */}
+            {(() => {
+              const productSalesMap = {};
+              orders.forEach((ord) => {
+                ord.items?.forEach((it) => {
+                  const pId = Number(it.product_id || it.productId);
+                  productSalesMap[pId] = (productSalesMap[pId] || 0) + Number(it.quantity || 1);
+                });
+              });
+
+              // Rank products from Most Sold (descending) to Least Sold
+              const rankedProducts = [...products].sort((a, b) => {
+                const soldA = productSalesMap[a.id] || 0;
+                const soldB = productSalesMap[b.id] || 0;
+                return soldB - soldA;
+              });
+
+              const topSeller = rankedProducts[0];
+              const topSellerQty = topSeller ? (productSalesMap[topSeller.id] || 0) : 0;
+              const totalUnitsSold = Object.values(productSalesMap).reduce((s, v) => s + v, 0);
+
+              // Identify Poor Performers: Items with low sales relative to stock (sold <= 1 and stock > 5)
+              const poorPerformers = rankedProducts.filter((p) => {
+                const sold = productSalesMap[p.id] || 0;
+                const stock = Number(p.stock_quantity || 20);
+                return sold <= 1 && stock >= 5;
+              });
+
+              return (
+                <>
+                  {/* Top Analytics Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
+                    
+                    {/* Card 1: #1 Bestseller */}
+                    <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 shadow-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] tracking-widest text-amber-700 dark:text-amber-400 font-bold uppercase block flex items-center gap-1">
+                          <Trophy className="w-3.5 h-3.5 text-amber-400" /> #1 BEST SELLING MANGA
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold text-[10px]">
+                          RANK #1
+                        </span>
+                      </div>
+                      {topSeller ? (
+                        <div className="flex items-center gap-4 pt-1">
+                          <img src={topSeller.image_url} alt={topSeller.name} className="w-14 h-14 object-cover rounded-xl border border-stone-300 dark:border-zinc-800 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-serif text-base font-bold text-zinc-900 dark:text-zinc-100 truncate">{topSeller.name}</h4>
+                            <p className="text-xs text-amber-600 dark:text-amber-400 font-bold">{topSellerQty} Units Sold Across Orders</p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-zinc-500 italic text-xs">No sales recorded yet.</div>
+                      )}
+                    </div>
+
+                    {/* Card 2: Total Units Sold */}
+                    <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-3xl p-6 shadow-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] tracking-widest text-emerald-600 dark:text-emerald-400 font-bold uppercase block flex items-center gap-1">
+                          <TrendingUp className="w-3.5 h-3.5" /> TOTAL UNITS SOLD
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">
+                          ALL ORDERS
+                        </span>
+                      </div>
+                      <h3 className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                        {totalUnitsSold} <span className="text-xs text-zinc-500 font-mono">Copies</span>
+                      </h3>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        Cumulative volume of manga volumes and box sets sold to clients.
+                      </p>
+                    </div>
+
+                    {/* Card 3: Poor Performers Warning */}
+                    <div className="bg-red-500/10 border border-red-500/30 rounded-3xl p-6 shadow-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] tracking-widest text-red-600 dark:text-red-400 font-bold uppercase block flex items-center gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5" /> POOR PERFORMERS (LOW SALES / HIGH STOCK)
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-600 dark:text-red-400 font-bold text-[10px]">
+                          ACTION NEEDED
+                        </span>
+                      </div>
+                      <h3 className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                        {poorPerformers.length} <span className="text-xs text-zinc-500 font-mono">Titles Flagged</span>
+                      </h3>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        Items with high remaining stock but low sales volume. Consider applying promo discounts.
+                      </p>
+                    </div>
+
+                  </div>
+
+                  {/* Poor Performers Alert Grid */}
+                  {poorPerformers.length > 0 && (
+                    <div className="bg-red-500/5 border border-red-500/20 rounded-3xl p-6 space-y-4 shadow-xl font-mono text-xs">
+                      <div className="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold uppercase tracking-wider">
+                        <TrendingDown className="w-4 h-4" /> POOR PERFORMING ITEMS (STOCK VS SALES VELOCITY)
+                      </div>
+                      <p className="text-zinc-600 dark:text-zinc-400 text-xs">
+                        The following products have high inventory stock levels relative to low customer demand:
+                      </p>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                        {poorPerformers.map((item) => {
+                          const soldCount = productSalesMap[item.id] || 0;
+                          return (
+                            <div key={item.id} className="bg-stone-100 dark:bg-zinc-950 border border-red-500/30 rounded-2xl p-4 space-y-3 shadow-md flex items-center gap-4">
+                              <img src={item.image_url} alt={item.name} className="w-14 h-14 object-cover rounded-xl border border-stone-300 dark:border-zinc-800 shrink-0" />
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <span className="text-[9px] text-red-500 font-bold uppercase tracking-wider block">LOW SALES VELOCITY</span>
+                                <h5 className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">{item.name}</h5>
+                                <div className="flex items-center gap-3 text-[10px] text-zinc-500">
+                                  <span>Units Sold: <strong className="text-red-500">{soldCount}</strong></span>
+                                  <span>|</span>
+                                  <span>Unsold Stock: <strong className="text-amber-600">{item.stock_quantity || 20}</strong></span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Most Sold to Least Sold Product Ranking Table */}
+                  <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 space-y-6 shadow-xl font-mono text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-zinc-800 pb-4">
+                      <div>
+                        <span className="text-[10px] tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+                          PRODUCT SALES MATRIX
+                        </span>
+                        <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                          Most Sold to Least Sold Ranking System
+                        </h3>
+                      </div>
+                      <span className="text-[11px] text-zinc-500 font-bold">
+                        Sorted from Rank #1 (Bestseller) to Rank #{rankedProducts.length}
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs font-mono">
+                        <thead>
+                          <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
+                            <th className="pb-3 px-2">Rank</th>
+                            <th className="pb-3 px-2">Product Title</th>
+                            <th className="pb-3 px-2">Category</th>
+                            <th className="pb-3 px-2">Price</th>
+                            <th className="pb-3 px-2">Units Sold</th>
+                            <th className="pb-3 px-2">Remaining Stock</th>
+                            <th className="pb-3 px-2">Total Sales Generated</th>
+                            <th className="pb-3 px-2 text-right">Performance Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
+                          {rankedProducts.map((item, idx) => {
+                            const soldQty = productSalesMap[item.id] || 0;
+                            const totalRev = soldQty * Number(item.price || 0);
+                            const rank = idx + 1;
+
+                            let statusBadge = "AVERAGE DEMAND";
+                            let statusStyle = "bg-stone-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300";
+
+                            if (rank === 1) {
+                              statusBadge = "#1 TOP BESTSELLER";
+                              statusStyle = "bg-amber-500 text-zinc-950 font-black";
+                            } else if (soldQty >= 5) {
+                              statusBadge = "HIGH VELOCITY";
+                              statusStyle = "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold";
+                            } else if (soldQty <= 1 && Number(item.stock_quantity || 20) >= 5) {
+                              statusBadge = "POOR PERFORMER";
+                              statusStyle = "bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 font-bold";
+                            }
+
+                            return (
+                              <tr key={item.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
+                                <td className="py-4 px-2 font-bold">
+                                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold ${
+                                    rank === 1 ? "bg-amber-400 text-zinc-950 shadow-md" : rank <= 3 ? "bg-stone-300 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100" : "text-zinc-500"
+                                  }`}>
+                                    #{rank}
+                                  </span>
+                                </td>
+                                <td className="py-4 px-2">
+                                  <div className="flex items-center gap-3">
+                                    <img src={item.image_url} alt={item.name} className="w-10 h-10 object-cover rounded-lg border border-stone-300 dark:border-zinc-800 shrink-0" />
+                                    <Link to={`/item/${item.id}`} className="font-bold text-xs text-zinc-900 dark:text-zinc-100 hover:text-amber-600 transition truncate max-w-xs block">
+                                      {item.name}
+                                    </Link>
+                                  </div>
+                                </td>
+                                <td className="py-4 px-2 text-zinc-500 font-semibold">{item.category}</td>
+                                <td className="py-4 px-2 font-bold text-zinc-900 dark:text-zinc-100">৳{Number(item.price).toFixed(0)} BDT</td>
+                                <td className="py-4 px-2 font-black text-amber-700 dark:text-amber-400 text-sm">{soldQty} Units</td>
+                                <td className="py-4 px-2 text-zinc-500">{item.stock_quantity || 20} In Stock</td>
+                                <td className="py-4 px-2 font-bold text-emerald-600 dark:text-emerald-400">৳{totalRev.toFixed(0)} BDT</td>
+                                <td className="py-4 px-2 text-right">
+                                  <span className={`px-3 py-1 rounded-full text-[9px] uppercase tracking-wider ${statusStyle}`}>
+                                    {statusBadge}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+
           </div>
         )}
 

@@ -4,10 +4,11 @@ import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { Package, Truck, RefreshCw, ShoppingBag, RotateCcw, CheckCircle, Clock, XCircle, Star, MessageSquare, X, UploadCloud, MapPin } from "lucide-react";
+import { Package, Truck, RefreshCw, ShoppingBag, RotateCcw, CheckCircle, Clock, XCircle, Star, MessageSquare, X, UploadCloud, MapPin, DollarSign, ExternalLink, ArrowRight } from "lucide-react";
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
+  const [productsMap, setProductsMap] = useState({});
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
@@ -30,6 +31,15 @@ export default function OrdersPage() {
         try {
           const data = await api.getOrders();
           setOrders(Array.isArray(data) ? data : []);
+          
+          // Fetch product details map for item names & cover images
+          const prodRes = await api.getProducts({ page_size: 100 });
+          const pList = prodRes.items || (Array.isArray(prodRes) ? prodRes : []);
+          const map = {};
+          pList.forEach((p) => {
+            map[p.id] = p;
+          });
+          setProductsMap(map);
         } catch (e) {
           console.error("Failed to fetch user orders", e);
           setOrders([]);
@@ -113,6 +123,13 @@ export default function OrdersPage() {
     }
   };
 
+  // Calculate User Spending & Analytics Metrics
+  const totalSpent = orders.reduce((sum, ord) => sum + Number(ord.total_amount || 0), 0);
+  const totalOrdersCount = orders.length;
+  const activeDeliveriesCount = orders.filter(
+    (o) => o.status !== "Delivered" && o.status !== "paid" && o.status !== "Cancelled" && o.status !== "Returned"
+  ).length;
+
   if (!user) {
     return (
       <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col justify-between font-sans transition-colors duration-500">
@@ -176,12 +193,65 @@ export default function OrdersPage() {
       <TopNavbar />
 
       <main className="max-w-[1350px] mx-auto px-4 sm:px-6 pt-28 pb-20 space-y-10 flex-grow w-full">
-        <div className="border-b border-stone-200 dark:border-zinc-900 pb-6">
-          <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
-            ACCOUNT / MY ORDERS
-          </span>
-          <h1 className="text-4xl font-serif text-zinc-900 dark:text-zinc-100">Order History & Order Tracking</h1>
+        
+        {/* Header Title */}
+        <div className="border-b border-stone-200 dark:border-zinc-900 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+              ACCOUNT / MY ORDERS
+            </span>
+            <h1 className="text-4xl font-serif text-zinc-900 dark:text-zinc-100">Order History & Tracking</h1>
+          </div>
         </div>
+
+        {/* User Spending & Order Metrics Scorecards */}
+        {!loading && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 font-mono">
+            
+            {/* Metric 1: Total Money Spent */}
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-2 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] tracking-widest text-amber-700 dark:text-amber-400 uppercase font-bold">
+                  TOTAL SPENT SO FAR
+                </span>
+                <DollarSign className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                ৳{totalSpent.toFixed(0)} <span className="text-xs text-zinc-500 font-mono">BDT</span>
+              </p>
+              <p className="text-[10px] text-zinc-500">Cumulative purchases across all orders</p>
+            </div>
+
+            {/* Metric 2: Total Orders Placed */}
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-2 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] tracking-widest text-amber-700 dark:text-amber-400 uppercase font-bold">
+                  TOTAL ORDERS PLACED
+                </span>
+                <ShoppingBag className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                {totalOrdersCount} <span className="text-xs text-zinc-500 font-mono">Orders</span>
+              </p>
+              <p className="text-[10px] text-zinc-500">Completed and active order history</p>
+            </div>
+
+            {/* Metric 3: Active Deliveries */}
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-2 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] tracking-widest text-amber-700 dark:text-amber-400 uppercase font-bold">
+                  ACTIVE DELIVERIES
+                </span>
+                <Truck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <p className="text-3xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                {activeDeliveriesCount} <span className="text-xs text-zinc-500 font-mono">In Transit</span>
+              </p>
+              <p className="text-[10px] text-zinc-500">Orders currently being processed or shipped</p>
+            </div>
+
+          </div>
+        )}
 
         {loading ? (
           <div className="flex justify-center items-center py-20 text-amber-600 dark:text-amber-300 font-mono text-xs gap-3">
@@ -202,11 +272,13 @@ export default function OrdersPage() {
             {orders.map((ord) => {
               const isDelivered = ord.status === "Delivered" || ord.status === "paid";
               return (
-                <div key={ord.id} className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-4 backdrop-blur-xl shadow-xl">
+                <div key={ord.id} className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-6 space-y-4 backdrop-blur-xl shadow-xl">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-zinc-800/80 pb-4">
                     <div>
-                      <span className="text-[11px] font-mono tracking-widest text-zinc-700 dark:text-zinc-300 uppercase font-bold">ORDER #{ord.id}</span>
-                      <p className="text-xs font-mono text-zinc-500">{new Date(ord.created_at).toLocaleDateString()}</p>
+                      <span className="text-[10px] font-mono tracking-widest text-amber-700 dark:text-amber-400 uppercase font-bold block">
+                        ORDER REFERENCE #{ord.id}
+                      </span>
+                      <p className="text-xs font-mono text-zinc-500">Placed on {new Date(ord.created_at).toLocaleDateString()}</p>
                     </div>
 
                     <div className="flex items-center gap-4">
@@ -215,35 +287,59 @@ export default function OrdersPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-mono tracking-wider uppercase text-zinc-500 font-semibold">Purchased Items</span>
-                    <div className="space-y-2">
-                      {ord.items?.map((it) => (
-                        <div key={it.id} className="flex flex-col sm:flex-row sm:items-center justify-between bg-stone-200 dark:bg-zinc-950 p-3.5 rounded-none border border-stone-300 dark:border-zinc-800/80 gap-3 text-xs font-mono">
-                          <div>
-                            <span className="font-semibold text-zinc-800 dark:text-zinc-200 block sm:inline">
-                              Item #{it.product_id} x {it.quantity}
-                            </span>
-                            <span className="font-bold text-amber-700 dark:text-amber-300 ml-0 sm:ml-4">
-                              ৳{(it.unit_price * it.quantity).toFixed(0)} BDT
-                            </span>
-                          </div>
+                  {/* Item List with Clickable Name Links & Image Covers */}
+                  <div className="space-y-3">
+                    <span className="text-[10px] font-mono tracking-wider uppercase text-zinc-500 font-semibold block">
+                      Purchased Manga Titles ({ord.items?.length || 0})
+                    </span>
+                    <div className="space-y-3">
+                      {ord.items?.map((it) => {
+                        const prod = productsMap[it.product_id] || productsMap[it.productId] || {};
+                        const itemTitle = prod.name || it.name || `Manga Volume #${it.product_id || it.productId || 1}`;
+                        const itemImg = prod.image_url || it.image_url || "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&q=80&w=300";
 
-                          {isDelivered && (
-                            <button
-                              onClick={() => handleOpenReviewModal(it.product_id)}
-                              className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] uppercase tracking-wider rounded-xl transition shadow flex items-center gap-1.5 self-start sm:self-auto"
-                            >
-                              <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
-                              Write Review
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                        return (
+                          <div key={it.id || it.product_id} className="flex flex-col sm:flex-row sm:items-center justify-between bg-stone-200/80 dark:bg-zinc-950 p-4 rounded-xl border border-stone-300 dark:border-zinc-800/80 gap-4 text-xs font-mono">
+                            <div className="flex items-center gap-4 min-w-0">
+                              <img
+                                src={itemImg}
+                                alt={itemTitle}
+                                className="w-14 h-14 object-cover rounded-lg border border-stone-300 dark:border-zinc-800 shrink-0 shadow-sm"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <Link
+                                  to={`/item/${it.product_id || it.productId}`}
+                                  className="font-bold text-sm text-zinc-900 dark:text-zinc-100 hover:text-amber-600 dark:hover:text-amber-400 transition flex items-center gap-1.5 truncate group"
+                                >
+                                  <span className="truncate">{itemTitle}</span>
+                                  <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 shrink-0" />
+                                </Link>
+                                <div className="flex items-center gap-3 text-[11px] text-zinc-500 mt-1">
+                                  <span>Qty: <strong className="text-zinc-800 dark:text-zinc-200">{it.quantity}</strong></span>
+                                  <span>|</span>
+                                  <span className="font-bold text-amber-700 dark:text-amber-400">
+                                    ৳{(it.unit_price * it.quantity).toFixed(0)} BDT
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {isDelivered && (
+                              <button
+                                onClick={() => handleOpenReviewModal(it.product_id || it.productId)}
+                                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-[10px] uppercase tracking-wider rounded-xl transition shadow flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+                              >
+                                <Star className="w-3.5 h-3.5 fill-zinc-950 text-zinc-950" />
+                                Write Item Review
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400 pt-2 border-t border-stone-200 dark:border-zinc-800/60 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400 pt-3 border-t border-stone-200 dark:border-zinc-800/60 flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       City: <strong className="text-zinc-900 dark:text-zinc-100">{ord.city || "Dhaka"}</strong> | Address: {ord.shipping_address || "Standard Address"}
