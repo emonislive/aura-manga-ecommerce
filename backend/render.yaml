@@ -18,4 +18,4 @@ services:
 databases:
   - name: aura-manga-db
     databaseName: manga_shop
-    user: postgres
+
