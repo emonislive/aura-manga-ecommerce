@@ -46,34 +46,36 @@ export default function ContactUsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           
           {/* Left Contact Info (5 Cols) */}
-          <div className="lg:col-span-5 space-y-8 bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-8 backdrop-blur-xl shadow-xl">
-            <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Store Headquarters</h3>
+          <div className="lg:col-span-5 flex flex-col justify-between h-full bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-8 backdrop-blur-xl shadow-xl space-y-8">
+            <div className="space-y-6">
+              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Store Headquarters</h3>
 
-            <div className="space-y-6 font-mono text-xs text-zinc-600 dark:text-zinc-400">
-              <div className="flex items-start gap-4">
-                <MapPin className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">STORE ADDRESS</span>
-                  <p className="text-zinc-900 dark:text-zinc-200">Level 4, Dhanmondi 27, Dhaka 1209, Bangladesh</p>
+              <div className="space-y-6 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                <div className="flex items-start gap-4">
+                  <MapPin className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">STORE ADDRESS</span>
+                    <p className="text-zinc-900 dark:text-zinc-200">Level 4, Dhanmondi 27, Dhaka 1209, Bangladesh</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-start gap-4">
-                <Mail className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">EMAIL ENQUIRIES</span>
-                  <p className="text-zinc-900 dark:text-zinc-200">support@auramanga.com</p>
+                <div className="flex items-start gap-4">
+                  <Mail className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">EMAIL ENQUIRIES</span>
+                    <p className="text-zinc-900 dark:text-zinc-200">support@auramanga.com</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-start gap-4">
-                <Phone className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">TELEPHONE & WHATSAPP</span>
-                  <p className="text-zinc-900 dark:text-zinc-200">+880 1783-920192</p>
+                <div className="flex items-start gap-4">
+                  <Phone className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">TELEPHONE & WHATSAPP</span>
+                    <p className="text-zinc-900 dark:text-zinc-200">+880 1783-920192</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -86,7 +88,7 @@ export default function ContactUsPage() {
           </div>
 
           {/* Right Contact Form (7 Cols) */}
-          <div className="lg:col-span-7 bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-8 backdrop-blur-xl shadow-xl space-y-6">
+          <div className="lg:col-span-7 flex flex-col justify-between h-full bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-8 backdrop-blur-xl shadow-xl space-y-6">
             <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Send Direct Message</h3>
 
             {submitSuccess && (
