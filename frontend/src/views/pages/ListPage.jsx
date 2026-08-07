@@ -68,6 +68,8 @@ export default function ListPage() {
     fetchCatalog();
   }, [selectedCat, searchQuery, sortBy, maxPrice, inStockOnly, featuredOnly, page, pageSize]);
 
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
   const handleResetFilters = () => {
     setSelectedCat("All");
     setSearchQuery("");
@@ -76,13 +78,14 @@ export default function ListPage() {
     setInStockOnly(false);
     setFeaturedOnly(false);
     setPage(1);
+    setMobileFilterOpen(false);
   };
 
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col justify-between font-sans selection:bg-zinc-900 selection:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-500">
       <TopNavbar />
 
-      <main className="max-w-[1450px] mx-auto px-4 sm:px-6 pt-28 pb-20 space-y-12 flex-grow w-full">
+      <main className="max-w-[1450px] mx-auto px-4 sm:px-6 pt-28 pb-24 space-y-12 flex-grow w-full">
         
         {/* Header Title */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-stone-200 dark:border-zinc-900 pb-8">
@@ -90,13 +93,22 @@ export default function ListPage() {
             <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
               SHOP PRODUCTS
             </span>
-            <h1 className="text-4xl sm:text-5xl font-serif text-zinc-900 dark:text-zinc-100">
+            <h1 className="text-3xl sm:text-5xl font-serif text-zinc-900 dark:text-zinc-100">
               Manga & Graphic Novels
             </h1>
           </div>
 
-          {/* Search Bar & Sort Dropdown */}
-          <div className="flex flex-wrap items-center gap-4">
+          {/* Search Bar, Filter Toggle & Sort Dropdown */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Mobile Filter Toggle Button */}
+            <button
+              onClick={() => setMobileFilterOpen((prev) => !prev)}
+              className="lg:hidden flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 rounded-full px-4 py-2 text-xs font-mono font-bold"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              {mobileFilterOpen ? "Close Filters" : "Filter Catalog"}
+            </button>
+
             <input
               type="text"
               placeholder="Search catalog..."
@@ -105,7 +117,7 @@ export default function ListPage() {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              className="bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-full px-5 py-2.5 text-xs font-mono text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-zinc-500 w-full sm:w-64"
+              className="bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-full px-5 py-2.5 text-xs font-mono text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-zinc-500 flex-1 sm:w-64"
             />
 
             <div className="flex items-center gap-2 bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-full px-4 py-2 text-xs font-mono text-zinc-700 dark:text-zinc-300">
@@ -130,8 +142,8 @@ export default function ListPage() {
         {/* Sidebar Filters & Asymmetric Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
-          {/* Left Sticky Sidebar (3 Columns) */}
-          <div className="lg:col-span-3 space-y-8 bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl sticky top-28 shadow-xl">
+          {/* Left Sidebar (3 Columns - Responsive & Collapsible on Mobile) */}
+          <div className={`lg:col-span-3 space-y-8 bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl lg:sticky lg:top-28 shadow-xl ${mobileFilterOpen ? "block" : "hidden lg:block"}`}>
             <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800/80 pb-4">
               <h3 className="font-mono text-xs uppercase tracking-[0.2em] font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-2">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" /> Product Filters

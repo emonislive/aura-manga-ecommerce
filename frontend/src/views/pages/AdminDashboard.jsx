@@ -384,16 +384,16 @@ export default function AdminDashboard() {
             <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
               ADMIN CONTROL PANEL
             </span>
-            <h1 className="text-4xl font-serif text-zinc-900 dark:text-zinc-100">
-              {activeTab === "catalog" && "Furniture Catalog Index"}
+            <h1 className="text-3xl sm:text-4xl font-serif text-zinc-900 dark:text-zinc-100">
+              {activeTab === "catalog" && "Manga & Graphic Novel Catalog Index"}
               {activeTab === "orders" && "Order & Payment Tracking"}
               {activeTab === "coupons" && "Coupon Code Management"}
             </h1>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-3">
-            <div className="flex bg-stone-200 dark:bg-zinc-900 p-1 rounded-xl border border-stone-300 dark:border-zinc-800 text-xs font-mono">
+          <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex bg-stone-200 dark:bg-zinc-900 p-1 rounded-xl border border-stone-300 dark:border-zinc-800 text-xs font-mono shrink-0">
               <button
                 onClick={() => setActiveTab("catalog")}
                 className={`px-4 py-2 rounded-xl font-bold transition ${

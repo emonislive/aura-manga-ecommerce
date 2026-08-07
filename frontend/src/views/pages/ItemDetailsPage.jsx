@@ -190,7 +190,7 @@ export default function ItemDetailsPage() {
               <img
                 src={images[activeImageIndex] || product.image_url}
                 alt={`${product.name} View ${activeImageIndex + 1}`}
-                className="w-full h-[520px] object-cover transition-all duration-500"
+                className="w-full h-[320px] sm:h-[450px] lg:h-[520px] object-cover transition-all duration-500"
               />
 
               {/* Slider Arrows */}
@@ -238,8 +238,8 @@ export default function ItemDetailsPage() {
             )}
           </div>
 
-          {/* Right Column: Sticky Fixed Specs Panel */}
-          <div className="lg:col-span-5 sticky top-28 space-y-8 bg-stone-100 dark:bg-zinc-900/70 border border-stone-300 dark:border-zinc-800/80 rounded-none p-8 backdrop-blur-xl shadow-xl">
+          {/* Right Column: Specs Panel */}
+          <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-8 bg-stone-100 dark:bg-zinc-900/70 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 sm:p-8 backdrop-blur-xl shadow-xl">
             
             <div className="space-y-3">
               <div className="flex items-center justify-between">
