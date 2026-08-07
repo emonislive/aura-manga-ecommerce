@@ -2,6 +2,7 @@ services:
   - type: web
     name: aura-manga-backend
     env: python
+    plan: free
     region: singapore 
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -18,4 +19,6 @@ services:
 databases:
   - name: aura-manga-db
     databaseName: manga_shop
+    plan: free
+
 
