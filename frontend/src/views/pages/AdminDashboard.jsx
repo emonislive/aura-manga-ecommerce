@@ -4,7 +4,7 @@ import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { Plus, Edit3, Trash2, ShieldCheck, Package, DollarSign, Layers, CheckCircle, RefreshCw, X, UploadCloud, RotateCcw, Truck, Tag, Ticket, Star, AlertTriangle, TrendingUp, ThumbsUp, ThumbsDown, Trophy, TrendingDown, BarChart3, Search, SlidersHorizontal, Sparkles, Bell, Filter, Eye } from "lucide-react";
+import { Plus, Edit3, Trash2, ShieldCheck, Package, DollarSign, Layers, CheckCircle, RefreshCw, X, UploadCloud, RotateCcw, Truck, Tag, Ticket, Star, AlertTriangle, TrendingUp, ThumbsUp, ThumbsDown, Trophy, TrendingDown, BarChart3, Search, SlidersHorizontal, Sparkles, Bell, Filter, Eye, BookOpen, HelpCircle, Percent, AlertCircle } from "lucide-react";
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -189,6 +189,7 @@ export default function AdminDashboard() {
       category: "Shonen",
       price: 950,
       original_price: 1150,
+      bought_price: 650,
       image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&q=80&w=800",
       images_json: "[]",
       description: "",
@@ -229,6 +230,7 @@ export default function AdminDashboard() {
       category: product.category,
       price: product.price,
       original_price: product.original_price || product.price,
+      bought_price: product.bought_price || Math.round(Number(product.price || 0) * 0.7),
       image_url: product.image_url,
       images_json: JSON.stringify(existingImages),
       description: product.description || "",
@@ -482,6 +484,17 @@ export default function AdminDashboard() {
                 }`}
               >
                 Hero Slider Banners
+              </button>
+
+              <button
+                onClick={() => setActiveTab("features")}
+                className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-1.5 ${
+                  activeTab === "features"
+                    ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                <BookOpen className="w-4 h-4 text-amber-500" /> Admin Capabilities Guide
               </button>
             </div>
 
@@ -1584,6 +1597,91 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {/* --- TAB: ADMIN CAPABILITIES & FEATURES GUIDE --- */}
+        {activeTab === "features" && (
+          <div className="bg-stone-100 dark:bg-zinc-900/80 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-8 backdrop-blur-xl space-y-8 shadow-xl font-mono text-xs">
+            <div className="border-b border-stone-200 dark:border-zinc-800 pb-6 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-amber-500" /> OFFICIAL ADMIN MANUAL & CAPABILITIES GUIDE
+                </span>
+                <h2 className="text-2xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                  Admin Panel Capabilities & Control Manual
+                </h2>
+              </div>
+              <span className="px-3 py-1 bg-amber-500/20 text-amber-700 dark:text-amber-300 rounded-full font-bold text-xs">
+                System Manual v2.5
+              </span>
+            </div>
+
+            {/* Markdown Documentation Body */}
+            <div className="space-y-6 text-zinc-800 dark:text-zinc-300 leading-relaxed font-sans text-sm">
+              
+              {/* Feature 1 */}
+              <div className="space-y-3 bg-stone-200/50 dark:bg-zinc-950/60 p-6 rounded-2xl border border-stone-300 dark:border-zinc-800 font-mono text-xs">
+                <h3 className="text-base font-serif font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                  1. 📦 Product Catalog & Cost/Profit Margin Audit
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 text-zinc-700 dark:text-zinc-300">
+                  <li><strong>Bought Price (Cost Price) Tracking:</strong> Input cost price (<code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">bought_price</code>) per item when adding/editing volumes to calculate exact net profit per copy.</li>
+                  <li><strong>Live Profit & Loss Warning Alert:</strong> Automatic real-time warning in the Product Modal when a promotional discount drops selling price below acquisition cost (<code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">Selling &lt; Cost Price</code>).</li>
+                  <li><strong>Catalog Table Pagination:</strong> Page-by-page catalog index with customizable page sizes (5, 10, 20, 50 items per page) so admins don't have to load all products at once.</li>
+                  <li><strong>Drag & Drop Multi-Image Uploader:</strong> Upload multiple high-res cover photos simultaneously for product detail galleries.</li>
+                </ul>
+              </div>
+
+              {/* Feature 2 */}
+              <div className="space-y-3 bg-stone-200/50 dark:bg-zinc-950/60 p-6 rounded-2xl border border-stone-300 dark:border-zinc-800 font-mono text-xs">
+                <h3 className="text-base font-serif font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                  2. 🏆 Sales Velocity Ranking Matrix & Poor Performers Audit
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 text-zinc-700 dark:text-zinc-300">
+                  <li><strong>Most Sold to Least Sold Matrix:</strong> Automatically ranks all catalog titles from #1 Bestseller down to #N based on cumulative units sold across client orders.</li>
+                  <li><strong>⚠️ Poor Performers Warning Box:</strong> Identifies products with high remaining stock relative to low customer sales so admins can discount or promote stagnant inventory.</li>
+                  <li><strong>Performance Badges:</strong> Labels items as <span className="text-amber-500 font-bold">#1 TOP BESTSELLER</span>, <span className="text-emerald-500 font-bold">HIGH VELOCITY</span>, <span className="text-zinc-400 font-bold">AVERAGE DEMAND</span>, or <span className="text-red-500 font-bold">POOR PERFORMER</span>.</li>
+                </ul>
+              </div>
+
+              {/* Feature 3 */}
+              <div className="space-y-3 bg-stone-200/50 dark:bg-zinc-950/60 p-6 rounded-2xl border border-stone-300 dark:border-zinc-800 font-mono text-xs">
+                <h3 className="text-base font-serif font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                  3. 📅 Monthly Inventory & Sales Volume Report
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 text-zinc-700 dark:text-zinc-300">
+                  <li><strong>Month Selector Dropdown:</strong> Select target audit months (August 2026, July 2026, June 2026, May 2026).</li>
+                  <li><strong>Monthly Stock Sold Count:</strong> Cumulative sum of manga units sold in orders placed within the selected month.</li>
+                  <li><strong>Monthly Gross Revenue:</strong> Total sales earnings in BDT for the selected audit period.</li>
+                </ul>
+              </div>
+
+              {/* Feature 4 */}
+              <div className="space-y-3 bg-stone-200/50 dark:bg-zinc-950/60 p-6 rounded-2xl border border-stone-300 dark:border-zinc-800 font-mono text-xs">
+                <h3 className="text-base font-serif font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                  4. 🔍 Instant Search & Order Dispatch Management
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 text-zinc-700 dark:text-zinc-300">
+                  <li><strong>Global Real-Time Search Bar:</strong> Search across orders (Order ID, Customer Phone, City, Payment Method, Trx ID) and catalog items in real time.</li>
+                  <li><strong>One-Click Status Filter Chips:</strong> Instantly filter <code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">Processing Only</code> and <code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">Delivered Only</code> orders.</li>
+                  <li><strong>Order Status Timestamps:</strong> Full placement date & time (<code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">Aug 7, 2026, 10:45 PM</code>) and specific <strong>Returned At / Cancelled At</strong> status timestamps.</li>
+                </ul>
+              </div>
+
+              {/* Feature 5 */}
+              <div className="space-y-3 bg-stone-200/50 dark:bg-zinc-950/60 p-6 rounded-2xl border border-stone-300 dark:border-zinc-800 font-mono text-xs">
+                <h3 className="text-base font-serif font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                  5. 🎟️ Coupon Generator, Hero Slider Manager & Rating Analytics
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 text-zinc-700 dark:text-zinc-300">
+                  <li><strong>Coupon Generator:</strong> Create percentage <code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">%</code> or fixed <code className="bg-stone-300 dark:bg-zinc-800 px-1 py-0.5 rounded">TK</code> discount codes with max usage caps and usage counters.</li>
+                  <li><strong>Hero Slider Manager:</strong> Custom banner slider manager for homepage hero banners with custom image URLs, price tags, and links.</li>
+                  <li><strong>Customer Reviews Analytics:</strong> Filter customer reviews by 1★ to 5★ and track high-rated vs needs-attention items.</li>
+                </ul>
+              </div>
+
+            </div>
+          </div>
+        )}
+
       </main>
 
       {/* --- ADD HERO SLIDE MODAL --- */}
@@ -1718,15 +1816,70 @@ export default function AdminDashboard() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Price (TK)</label>
+                  <label className="block text-zinc-500 uppercase mb-1 font-semibold">Selling Price (TK)</label>
                   <input type="number" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
                 </div>
                 <div>
                   <label className="block text-zinc-500 uppercase mb-1 font-semibold">Original Price (TK)</label>
                   <input type="number" value={formData.original_price} onChange={(e) => setFormData({ ...formData, original_price: Number(e.target.value) })} className="w-full bg-stone-100 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100" />
                 </div>
+                <div>
+                  <label className="block text-amber-700 dark:text-amber-400 uppercase mb-1 font-semibold flex items-center gap-1">
+                    <DollarSign className="w-3.5 h-3.5" /> Bought Price / Cost (TK)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="e.g., 650"
+                    value={formData.bought_price || ""}
+                    onChange={(e) => setFormData({ ...formData, bought_price: Number(e.target.value) })}
+                    className="w-full bg-stone-100 dark:bg-zinc-950 border border-amber-500/40 rounded-xl px-4 py-2.5 text-zinc-900 dark:text-zinc-100 font-bold focus:outline-none focus:border-amber-500"
+                  />
+                </div>
               </div>
+
+              {/* Live Profit / Loss & Discount Margin Analytics Box */}
+              {(() => {
+                const sellingPrice = Number(formData.price || 0);
+                const boughtPrice = Number(formData.bought_price || 0);
+                const originalPrice = Number(formData.original_price || sellingPrice);
+                const profit = sellingPrice - boughtPrice;
+                const isLoss = profit < 0;
+                const isDiscounted = originalPrice > sellingPrice;
+                const discountAmount = originalPrice - sellingPrice;
+                const profitMargin = sellingPrice > 0 ? ((profit / sellingPrice) * 100).toFixed(1) : 0;
+
+                return (
+                  <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono transition ${
+                    isLoss
+                      ? "bg-red-500/10 border-red-500/40 text-red-600 dark:text-red-400"
+                      : "bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                  }`}>
+                    <div className="space-y-0.5">
+                      <span className="font-bold uppercase tracking-wider block flex items-center gap-1.5">
+                        {isLoss ? <AlertCircle className="w-4 h-4 text-red-500" /> : <TrendingUp className="w-4 h-4 text-emerald-500" />}
+                        {isLoss ? "⚠️ WARNING: SELLING AT A NET LOSS!" : "PROFIT & MARGIN ANALYTICS"}
+                      </span>
+                      <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                        Cost: ৳{boughtPrice} BDT | Selling: ৳{sellingPrice} BDT {isDiscounted && `(Discounted by ৳${discountAmount})`}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="text-lg font-serif font-bold block">
+                        {isLoss ? `-৳${Math.abs(profit)} Loss / Unit` : `+৳${profit} Profit / Unit`}
+                      </span>
+                      <span className="text-[10px] font-bold block">
+                        {isLoss ? "⚠️ Selling Below Acquisition Cost" : `Profit Margin: ${profitMargin}%`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div>
                 <label className="block text-zinc-500 uppercase mb-1 font-semibold">Cover Image URL</label>
