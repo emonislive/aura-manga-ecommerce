@@ -33,10 +33,29 @@ export default function ItemDetailsPage() {
   const { add } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
+  // Star rating filter state & memoized calculations (Declared at top level before conditional returns)
+  const [starFilter, setStarFilter] = useState("all");
+
+  const filteredReviewsList = useMemo(() => {
+    const list = reviewsData?.reviews || [];
+    if (starFilter === "all") return list;
+    return list.filter((r) => Number(r.rating) === Number(starFilter));
+  }, [reviewsData?.reviews, starFilter]);
+
+  const starCounts = useMemo(() => {
+    const list = reviewsData?.reviews || [];
+    const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    list.forEach((r) => {
+      const star = Math.round(Number(r.rating || 5));
+      if (counts[star] !== undefined) counts[star]++;
+    });
+    return counts;
+  }, [reviewsData?.reviews]);
+
   const fetchReviews = async () => {
     setReviewsLoading(true);
     const revs = await api.getProductReviews(productId);
-    setReviewsData(revs);
+    setReviewsData(revs || { average_rating: 4.9, reviews_count: 0, reviews: [] });
     setReviewsLoading(false);
   };
 
@@ -165,25 +184,6 @@ export default function ItemDetailsPage() {
       setSubmittingReview(false);
     }
   };
-
-  // Star rating filter state
-  const [starFilter, setStarFilter] = useState("all");
-
-  const filteredReviewsList = useMemo(() => {
-    const list = reviewsData.reviews || [];
-    if (starFilter === "all") return list;
-    return list.filter((r) => Number(r.rating) === Number(starFilter));
-  }, [reviewsData.reviews, starFilter]);
-
-  const starCounts = useMemo(() => {
-    const list = reviewsData.reviews || [];
-    const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-    list.forEach((r) => {
-      const star = Math.round(Number(r.rating || 5));
-      if (counts[star] !== undefined) counts[star]++;
-    });
-    return counts;
-  }, [reviewsData.reviews]);
 
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans selection:bg-zinc-900 selection:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-500">
