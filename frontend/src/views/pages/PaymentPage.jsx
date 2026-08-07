@@ -248,16 +248,17 @@ export default function PaymentPage() {
                                     </div>
 
                                     <div>
-                                        <label className="block text-zinc-500 uppercase mb-1 font-semibold">Phone Number</label>
+                                        <label className="block text-zinc-500 uppercase mb-1 font-semibold">Phone Number (Digits Only)</label>
                                         <div className="relative">
                                             <PhoneIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
                                             <input
-                                                type="text"
+                                                type="tel"
+                                                pattern="[0-9]*"
                                                 required
                                                 placeholder="017XXXXXXXX"
                                                 value={phone}
-                                                onChange={(e) => setPhone(e.target.value)}
-                                                className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                                                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                                                className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500 font-mono"
                                             />
                                         </div>
                                     </div>
@@ -317,15 +318,20 @@ export default function PaymentPage() {
                                 {pickupOption === "home" && (
                                     <div className="space-y-4 text-xs font-mono pt-2">
                                         <div>
-                                            <label className="block text-zinc-500 uppercase mb-1.5 font-semibold">Shipping Region</label>
-                                            <div className="grid grid-cols-2 gap-3">
+                                            <div className="flex items-center justify-between mb-1.5">
+                                                <label className="block text-zinc-500 uppercase font-semibold">Shipping Region Zone</label>
+                                                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">
+                                                    Auto-Selected for {selectedCity}
+                                                </span>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-3 relative p-1 bg-stone-200/80 dark:bg-zinc-950 rounded-2xl border border-stone-300 dark:border-zinc-800">
                                                 <button
                                                     type="button"
                                                     onClick={() => setZone("dhaka")}
-                                                    className={`py-3 rounded-xl border text-center transition font-bold ${
+                                                    className={`py-3 rounded-xl border text-center transition-all duration-300 font-bold ${
                                                         zone === "dhaka"
-                                                            ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 border-transparent shadow-md"
-                                                            : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300"
+                                                            ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 border-transparent shadow-md scale-102"
+                                                            : "border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     }`}
                                                 >
                                                     Inside Dhaka (80 TK)
@@ -333,10 +339,10 @@ export default function PaymentPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setZone("outside")}
-                                                    className={`py-3 rounded-xl border text-center transition font-bold ${
+                                                    className={`py-3 rounded-xl border text-center transition-all duration-300 font-bold ${
                                                         zone === "outside"
-                                                            ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 border-transparent shadow-md"
-                                                            : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300"
+                                                            ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 border-transparent shadow-md scale-102"
+                                                            : "border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     }`}
                                                 >
                                                     Outside Dhaka (120 TK)
@@ -363,60 +369,91 @@ export default function PaymentPage() {
                             <div className="rounded-none border border-stone-300 dark:border-zinc-800/80 bg-stone-100 dark:bg-zinc-900/60 p-6 backdrop-blur-xl space-y-6 shadow-xl">
                                 <h2 className="text-lg font-serif font-bold text-zinc-900 dark:text-zinc-100">3. Select Payment Method</h2>
 
-                                {/* Method Selector Buttons */}
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                                {/* Top-Level Payment Group Tabs: Online Payment vs Cash on Delivery */}
+                                <div className="grid grid-cols-2 gap-4 text-xs font-mono">
                                     <button
                                         type="button"
-                                        onClick={() => setPaymentMethod("bkash")}
-                                        className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
-                                            paymentMethod === "bkash"
-                                                ? "bg-pink-600 text-white border-pink-500 shadow-lg scale-102"
-                                                : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-pink-500/50"
+                                        onClick={() => {
+                                            if (paymentMethod === "cod") setPaymentMethod("bkash");
+                                        }}
+                                        className={`py-4 px-4 rounded-2xl border flex items-center justify-center gap-3 font-bold transition-all duration-300 ${
+                                            paymentMethod !== "cod"
+                                                ? "bg-amber-500/20 border-amber-500 text-amber-700 dark:text-amber-300 shadow-xl ring-2 ring-amber-500/30 scale-102"
+                                                : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 hover:border-amber-400"
                                         }`}
                                     >
-                                        <Smartphone className={`w-4 h-4 ${paymentMethod === "bkash" ? "text-white" : "text-pink-500"}`} />
-                                        <span className="font-extrabold text-sm">bKash</span>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setPaymentMethod("nagad")}
-                                        className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
-                                            paymentMethod === "nagad"
-                                                ? "bg-orange-600 text-white border-orange-500 shadow-lg scale-102"
-                                                : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-orange-500/50"
-                                        }`}
-                                    >
-                                        <Flame className={`w-4 h-4 ${paymentMethod === "nagad" ? "text-white" : "text-orange-500"}`} />
-                                        <span className="font-extrabold text-sm">Nagad</span>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setPaymentMethod("rocket")}
-                                        className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
-                                            paymentMethod === "rocket"
-                                                ? "bg-purple-600 text-white border-purple-500 shadow-lg scale-102"
-                                                : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-purple-500/50"
-                                        }`}
-                                    >
-                                        <Rocket className={`w-4 h-4 ${paymentMethod === "rocket" ? "text-white" : "text-purple-600 dark:text-purple-400"}`} />
-                                        <span className="font-extrabold text-sm">Rocket</span>
+                                        <Smartphone className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                                        <div className="text-left">
+                                            <span className="block font-extrabold text-sm uppercase">Online Payment</span>
+                                            <span className="text-[10px] opacity-75 font-normal">bKash, Nagad, Rocket</span>
+                                        </div>
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={() => setPaymentMethod("cod")}
-                                        className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
+                                        className={`py-4 px-4 rounded-2xl border flex items-center justify-center gap-3 font-bold transition-all duration-300 ${
                                             paymentMethod === "cod"
-                                                ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 border-transparent shadow-lg scale-102"
-                                                : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-zinc-500"
+                                                ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 border-transparent shadow-xl ring-2 ring-zinc-500/30 scale-102"
+                                                : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 hover:border-zinc-500"
                                         }`}
                                     >
-                                        <Banknote className="w-4 h-4 text-emerald-500" />
-                                        <span className="font-extrabold text-sm">Cash on Delivery</span>
+                                        <Banknote className="w-5 h-5 text-emerald-500 shrink-0" />
+                                        <div className="text-left">
+                                            <span className="block font-extrabold text-sm uppercase">Cash on Delivery</span>
+                                            <span className="text-[10px] opacity-75 font-normal">Pay upon package arrival</span>
+                                        </div>
                                     </button>
                                 </div>
+
+                                {/* Sub-Option Selector for Online Mobile Payment Gateways */}
+                                {paymentMethod !== "cod" && (
+                                    <div className="space-y-3 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                                        <label className="block text-zinc-500 uppercase text-[10px] font-mono tracking-widest font-bold">
+                                            Select Mobile Banking Gateway:
+                                        </label>
+                                        <div className="grid grid-cols-3 gap-3 text-xs font-mono">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPaymentMethod("bkash")}
+                                                className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
+                                                    paymentMethod === "bkash"
+                                                        ? "bg-pink-600 text-white border-pink-500 shadow-lg scale-105"
+                                                        : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-pink-500/50"
+                                                }`}
+                                            >
+                                                <Smartphone className={`w-4 h-4 ${paymentMethod === "bkash" ? "text-white" : "text-pink-500"}`} />
+                                                <span className="font-extrabold text-sm">bKash</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setPaymentMethod("nagad")}
+                                                className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
+                                                    paymentMethod === "nagad"
+                                                        ? "bg-orange-600 text-white border-orange-500 shadow-lg scale-105"
+                                                        : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-orange-500/50"
+                                                }`}
+                                            >
+                                                <Flame className={`w-4 h-4 ${paymentMethod === "nagad" ? "text-white" : "text-orange-500"}`} />
+                                                <span className="font-extrabold text-sm">Nagad</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setPaymentMethod("rocket")}
+                                                className={`py-3.5 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition ${
+                                                    paymentMethod === "rocket"
+                                                        ? "bg-purple-600 text-white border-purple-500 shadow-lg scale-105"
+                                                        : "border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-purple-500/50"
+                                                }`}
+                                            >
+                                                <Rocket className={`w-4 h-4 ${paymentMethod === "rocket" ? "text-white" : "text-purple-600 dark:text-purple-400"}`} />
+                                                <span className="font-extrabold text-sm">Rocket</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Dynamic Payment Instructions Panel */}
                                 {paymentMethod !== "cod" && activeAccountInfo && (
