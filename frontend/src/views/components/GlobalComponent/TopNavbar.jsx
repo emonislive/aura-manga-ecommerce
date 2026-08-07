@@ -5,6 +5,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { useWishlist } from "../../../context/WishlistContext";
 import { useTheme } from "../../../context/ThemeContext";
 import { ShoppingBag, X, Plus, Minus, Heart, Package, LogOut, LogIn, Sun, Moon, ShieldCheck, ChevronDown } from "lucide-react";
+import BottomNavbar from "./BottomNavbar";
 
 export default function TopNavbar() {
   const { user, logout } = useAuth();
@@ -36,6 +37,8 @@ export default function TopNavbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   return (
     <>
       <header
@@ -46,22 +49,34 @@ export default function TopNavbar() {
       >
         <div className="max-w-[1450px] mx-auto px-4 sm:px-6 flex items-center justify-between">
 
-          {/* Left Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-8 h-8 rounded-full bg-base-content text-base-100 flex items-center justify-center font-serif text-sm font-black transition-transform duration-500 group-hover:scale-110">
-              M
-            </div>
-            <div>
-              <span className="text-sm font-bold tracking-[0.25em] uppercase text-base-content group-hover:text-amber-500 transition-colors">
-                A U R A
-              </span>
-              <span className="block text-[9px] tracking-[0.3em] uppercase opacity-50 font-medium -mt-0.5">
-                M A N G A
-              </span>
-            </div>
-          </Link>
+          {/* Left Brand Logo & Mobile Menu Hamburger */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="md:hidden p-2 rounded-xl border border-base-300 hover:border-amber-400 text-base-content transition"
+              aria-label="Open Mobile Menu"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
 
-          {/* Center Navigation Links */}
+            <Link to="/" className="flex items-center gap-3 group">
+              <div className="w-8 h-8 rounded-full bg-base-content text-base-100 flex items-center justify-center font-serif text-sm font-black transition-transform duration-500 group-hover:scale-110">
+                M
+              </div>
+              <div>
+                <span className="text-sm font-bold tracking-[0.25em] uppercase text-base-content group-hover:text-amber-500 transition-colors">
+                  A U R A
+                </span>
+                <span className="block text-[9px] tracking-[0.3em] uppercase opacity-50 font-medium -mt-0.5">
+                  M A N G A
+                </span>
+              </div>
+            </Link>
+          </div>
+
+          {/* Center Navigation Links (Desktop) */}
           <nav className="hidden md:flex items-center gap-10 text-xs tracking-[0.2em] uppercase font-bold text-base-content/80">
             <Link to="/" className="hover:text-amber-500 transition-colors">
               Home
@@ -78,7 +93,7 @@ export default function TopNavbar() {
           </nav>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
 
             {/* Light / Dark Mode Toggle Button */}
             <button
@@ -113,7 +128,7 @@ export default function TopNavbar() {
               <span className="text-xs font-mono">({totalCount})</span>
             </button>
 
-            {/* User Profile / Admin Menu (Click-Toggled Dropdown) */}
+            {/* User Profile / Admin Menu */}
             {user ? (
               <div className="relative" ref={userMenuRef}>
                 <button
@@ -122,7 +137,7 @@ export default function TopNavbar() {
                     }`}
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  {user.full_name ? user.full_name.split(" ")[0] : "ACCOUNT"}
+                  <span className="hidden sm:inline">{user.full_name ? user.full_name.split(" ")[0] : "ACCOUNT"}</span>
                   <ChevronDown className={`w-3 h-3 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
                 </button>
 
@@ -169,7 +184,7 @@ export default function TopNavbar() {
             ) : (
               <Link
                 to="/login"
-                className="px-4 py-1.5 rounded-full bg-base-content text-base-100 font-bold text-[11px] uppercase tracking-wider transition transform hover:-translate-y-0.5"
+                className="px-3 sm:px-4 py-1.5 rounded-full bg-base-content text-base-100 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider transition transform hover:-translate-y-0.5"
               >
                 Sign In
               </Link>
@@ -179,6 +194,124 @@ export default function TopNavbar() {
 
         </div>
       </header>
+
+      {/* Mobile Navigation Slide-over Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm transition-opacity md:hidden">
+          <div className="w-4/5 max-w-sm bg-base-100 border-r border-base-300 h-full flex flex-col justify-between p-6 shadow-2xl animate-in slide-in-from-left duration-300">
+            <div>
+              <div className="flex items-center justify-between border-b border-base-300 pb-5">
+                <Link to="/" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-base-content text-base-100 flex items-center justify-center font-serif text-sm font-black">
+                    M
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold tracking-[0.25em] uppercase text-base-content">
+                      A U R A
+                    </span>
+                    <span className="block text-[9px] tracking-[0.3em] uppercase opacity-50 font-medium -mt-0.5">
+                      M A N G A
+                    </span>
+                  </div>
+                </Link>
+                <button
+                  onClick={() => setMobileNavOpen(false)}
+                  className="p-2 rounded-full border border-base-300 hover:border-amber-400 transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <div className="py-6 flex flex-col gap-4 text-sm font-bold uppercase tracking-widest">
+                <Link
+                  to="/"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                >
+                  🏠 Home
+                </Link>
+                <Link
+                  to="/list"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                >
+                  📚 Products Catalog
+                </Link>
+                <Link
+                  to="/about-us"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                >
+                  📖 About Us
+                </Link>
+                <Link
+                  to="/contact-us"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                >
+                  ✉️ Contact Us
+                </Link>
+
+                {user && (
+                  <Link
+                    to="/orders"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="py-2 px-3 rounded-xl hover:bg-base-200 transition text-amber-500"
+                  >
+                    📦 My Orders
+                  </Link>
+                )}
+
+                {user?.is_admin && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="py-2 px-3 rounded-xl hover:bg-base-200 transition text-amber-500 font-bold"
+                  >
+                    🛡️ Admin Dashboard
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Account Controls */}
+            <div className="border-t border-base-300 pt-4 space-y-3">
+              {user ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-mono opacity-60 truncate">Signed in as {user.email}</p>
+                  <button
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      logout();
+                    }}
+                    className="w-full py-2.5 rounded-full border border-red-500/40 text-red-500 text-xs font-bold uppercase tracking-wider hover:bg-red-500/10 transition"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="py-2.5 rounded-full border border-base-300 text-center text-xs font-bold uppercase tracking-wider hover:bg-base-200 transition"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="py-2.5 rounded-full bg-base-content text-base-100 text-center text-xs font-bold uppercase tracking-wider transition"
+                  >
+                    Register
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Slide-out Cart Drawer */}
       {drawerOpen && (
@@ -277,6 +410,9 @@ export default function TopNavbar() {
           </div>
         </div>
       )}
+
+      {/* Floating Mobile Bottom Navigation Bar */}
+      <BottomNavbar />
     </>
   );
 }
