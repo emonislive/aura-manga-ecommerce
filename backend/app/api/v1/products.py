@@ -11,6 +11,16 @@ from app.api.deps import get_current_admin, get_current_user
 
 router = APIRouter(prefix="/products", tags=["Products Catalog"])
 
+@router.get("/seed")
+@router.post("/seed")
+def trigger_seed():
+    try:
+        from seed_50_manga import seed_50_manga
+        seed_50_manga()
+        return {"status": "success", "message": "Successfully seeded 50 manga titles, users, and coupons!"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "uploads")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 

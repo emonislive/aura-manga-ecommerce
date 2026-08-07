@@ -12,18 +12,19 @@ from app.api.v1 import auth, products, orders, wishlist, coupons
 
 Base.metadata.create_all(bind=engine)
 
-# Auto-seed database with 50 manga titles if empty (works on Render free tier without Shell)
+# Auto-seed database with 50 manga titles if empty or incomplete
 try:
     from app.db.session import SessionLocal
     from app.models.models import Product
     from seed_50_manga import seed_50_manga
     _db = SessionLocal()
-    if _db.query(Product).first() is None:
-        print("[+] Empty database detected. Auto-seeding 50 manga titles...")
+    _count = _db.query(Product).count()
+    if _count < 10:
+        print(f"[+] Database has {_count} products. Auto-seeding 50 manga titles...")
         seed_50_manga()
     _db.close()
 except Exception as _e:
-    print(f"[!] Auto-seed check skipped: {_e}")
+    print(f"[!] Auto-seed check error: {_e}")
 
 # Ensure uploads directory exists
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")

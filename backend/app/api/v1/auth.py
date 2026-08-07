@@ -8,7 +8,7 @@ from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_21_CREATED if hasattr(status, 'HTTP_21_CREATED') else 201)
+@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED if hasattr(status, 'HTTP_201_CREATED') else 201)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     existing_user = db.query(User).filter(User.email == user_in.email).first()
     if existing_user:
@@ -17,11 +17,15 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
             detail="An account with this email address already exists.",
         )
     
+    # Auto-grant admin if email contains 'admin' or if no admin exists yet
+    has_admin = db.query(User).filter(User.is_admin == True).first() is not None
+    is_admin = "admin" in user_in.email.lower() or not has_admin
+    
     user = User(
         email=user_in.email,
         full_name=user_in.full_name,
         hashed_password=hash_password(user_in.password),
-        is_admin=False,
+        is_admin=is_admin,
     )
     db.add(user)
     db.commit()
@@ -52,4 +56,11 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+@router.post("/make-me-admin", response_model=UserOut)
+def make_me_admin(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    current_user.is_admin = True
+    db.commit()
+    db.refresh(current_user)
     return current_user

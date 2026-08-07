@@ -48,8 +48,3 @@ venv.bak/
 .env
 .env.local
 .env.*.local
-
-# Seeding & Data Scripts
-seed_50_manga.py
-backend/seed_50_manga.py
-
