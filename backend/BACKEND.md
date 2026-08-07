@@ -66,12 +66,14 @@ backend/
 - `GET /api/v1/health` — Returns system operational status.
 
 ### 2. Authentication (`/api/v1/auth`)
-- `POST /api/v1/auth/register` — Create new user account.
+- `POST /api/v1/auth/register` — Create new user account (auto-grants admin if email contains 'admin').
 - `POST /api/v1/auth/login` — Authenticate user and issue JWT Bearer access token.
 - `GET /api/v1/auth/me` — Retrieve current authenticated user profile.
+- `POST /api/v1/auth/make-me-admin` — Promote current user account to Admin.
 
 ### 3. Products & Reviews (`/api/v1/products`)
 - `GET /api/v1/products` — Paginated product catalog with search, genre, price range, and `trending_only` filters.
+- `GET/POST /api/v1/products/seed` — Trigger automatic database seeding of 50 manga titles, coupons, and users.
 - `GET /api/v1/products/{id}` — Single product details and multi-photo gallery.
 - `GET /api/v1/products/{id}/reviews` — Fetch customer reviews and calculated average rating.
 - `POST /api/v1/products/{id}/reviews` — Submit a customer review (1-5 stars, comment, optional photo URL).

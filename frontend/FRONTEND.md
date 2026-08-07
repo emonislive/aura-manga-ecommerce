@@ -160,3 +160,14 @@ npm run dev
 # Build production bundle
 npm run build
 ```
+
+---
+
+## Deployment (Vercel)
+
+The frontend is configured for instant deployment on **Vercel** (Free Tier):
+- **Configuration**: [`vercel.json`](file:///c:/Users/Emon/Downloads/Compressed/aura-manga-ecommerce/frontend/vercel.json) with client SPA routing rules.
+- **Root Directory**: `frontend`
+- **Framework**: `Vite`
+- **Build Command**: `npm run build`
+- **Environment Variable**: Set `VITE_API_BASE_URL` to `https://aura-manga-backend.onrender.com/api/v1` in Vercel settings.

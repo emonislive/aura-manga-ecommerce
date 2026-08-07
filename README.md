@@ -168,6 +168,8 @@ A modern, high-end editorial e-commerce platform built for Manga collectors and 
 | **Auth** | `POST` | `/api/v1/auth/register` | Public | Register new user account |
 | **Auth** | `POST` | `/api/v1/auth/login` | Public | Authenticate user & return JWT Bearer token |
 | **Auth** | `GET` | `/api/v1/auth/me` | User | Get current logged-in profile |
+| **Auth** | `POST` | `/api/v1/auth/make-me-admin` | User | Promote current user account to Admin |
+| **Products**| `GET/POST` | `/api/v1/products/seed` | Public | Trigger database seeding of 50 manga titles |
 | **Products**| `GET` | `/api/v1/products` | Public | Paginated catalog list, genre filter & trending items |
 | **Products**| `GET` | `/api/v1/products/{id}` | Public | Single Manga product details |
 | **Products**| `GET` | `/api/v1/products/{id}/reviews` | Public | Get real customer reviews & average rating |
@@ -189,6 +191,25 @@ A modern, high-end editorial e-commerce platform built for Manga collectors and 
 | **Wishlist**| `GET` | `/api/v1/wishlist` | User | Get user saved items |
 | **Wishlist**| `POST` | `/api/v1/wishlist/{productId}` | User | Add product to wishlist |
 | **Wishlist**| `DELETE`| `/api/v1/wishlist/{productId}` | User | Remove product from wishlist |
+
+---
+
+## Deployment & Hosting
+
+### 1. Backend Deployment (Render.com)
+The FastAPI backend is configured for deployment on **Render.com** (Free Tier):
+- **Blueprint Specs**: [`render.yaml`](file:///c:/Users/Emon/Downloads/Compressed/aura-manga-ecommerce/render.yaml) & [`backend/render.yaml`](file:///c:/Users/Emon/Downloads/Compressed/aura-manga-ecommerce/backend/render.yaml)
+- **Web Service**: Python 3.11 with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Database**: PostgreSQL database (`aura-manga-db`)
+- **Auto-Seeding**: Automatically seeds 50 real manga volumes on startup if empty, or via `GET/POST /api/v1/products/seed`
+
+### 2. Frontend Deployment (Vercel)
+The React 19 + Vite frontend is configured for deployment on **Vercel** (Free Tier):
+- **Vercel Specs**: [`vercel.json`](file:///c:/Users/Emon/Downloads/Compressed/aura-manga-ecommerce/vercel.json) & [`frontend/vercel.json`](file:///c:/Users/Emon/Downloads/Compressed/aura-manga-ecommerce/frontend/vercel.json) with SPA URL rewrites
+- **Root Directory**: `frontend`
+- **Framework**: `Vite`
+- **Build Command**: `npm run build`
+- **Environment Variable**: `VITE_API_BASE_URL=https://aura-manga-backend.onrender.com/api/v1`
 
 ---
 
