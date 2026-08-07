@@ -562,32 +562,73 @@ export default function ItemDetailsPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {filteredReviewsList.map((rev) => (
-                <div key={rev.id} className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-4 shadow-md">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-amber-400">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className={`w-4 h-4 ${i < rev.rating ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-zinc-700"}`} />
-                      ))}
-                    </div>
-                    <span className="text-[10px] font-mono tracking-widest text-emerald-600 dark:text-emerald-400 uppercase font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded-none border border-emerald-500/20 flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> VERIFIED BUYER
-                    </span>
-                  </div>
+                <div key={rev.id} className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl overflow-hidden shadow-md flex flex-col sm:flex-row transition">
+                  {rev.image_url ? (
+                    <>
+                      {/* LEFT HALF (50% Width): High-Res Review Photo */}
+                      <div className="sm:w-1/2 h-64 sm:h-auto relative bg-stone-200 dark:bg-zinc-950 shrink-0 overflow-hidden group">
+                        <img
+                          src={rev.image_url}
+                          alt="Review photo"
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent sm:hidden" />
+                        <span className="absolute bottom-3 left-3 text-[10px] font-mono font-bold text-white bg-black/60 px-2.5 py-1 rounded-full backdrop-blur-md border border-white/20">
+                          ★ {rev.rating}.0 Photo
+                        </span>
+                      </div>
 
-                  <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-serif italic">
-                    “{rev.comment}”
-                  </p>
+                      {/* RIGHT HALF (50% Width): Stars, Comment & Details */}
+                      <div className="sm:w-1/2 p-6 flex flex-col justify-between space-y-4">
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1 text-amber-400">
+                              {Array.from({ length: 5 }).map((_, i) => (
+                                <Star key={i} className={`w-3.5 h-3.5 ${i < rev.rating ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-zinc-700"}`} />
+                              ))}
+                            </div>
+                            <span className="text-[9px] font-mono tracking-widest text-emerald-600 dark:text-emerald-400 uppercase font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
+                              <CheckCircle className="w-3 h-3" /> VERIFIED
+                            </span>
+                          </div>
 
-                  {rev.image_url && (
-                    <div className="pt-1">
-                      <img src={rev.image_url} alt="Review attachment" className="w-20 h-20 object-cover rounded-none border border-stone-300 dark:border-zinc-800" />
+                          <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-serif italic line-clamp-5">
+                            “{rev.comment}”
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-stone-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono">
+                          <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate max-w-[120px] sm:max-w-[150px]">{rev.user_name || "Otaku Collector"}</span>
+                          <span className="text-[10px] text-zinc-500 shrink-0">{new Date(rev.created_at).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    /* Standard Text Card */
+                    <div className="w-full p-6 space-y-4 flex flex-col justify-between">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1 text-amber-400">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <Star key={i} className={`w-3.5 h-3.5 ${i < rev.rating ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-zinc-700"}`} />
+                            ))}
+                          </div>
+                          <span className="text-[9px] font-mono tracking-widest text-emerald-600 dark:text-emerald-400 uppercase font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
+                            <CheckCircle className="w-3 h-3" /> VERIFIED BUYER
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-serif italic">
+                          “{rev.comment}”
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-stone-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono">
+                        <span className="font-bold text-zinc-900 dark:text-zinc-100">{rev.user_name || "Otaku Collector"}</span>
+                        <span className="text-[10px] text-zinc-500">{new Date(rev.created_at).toLocaleDateString()}</span>
+                      </div>
                     </div>
                   )}
-
-                  <div className="pt-3 border-t border-stone-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono">
-                    <span className="font-bold text-zinc-900 dark:text-zinc-100">{rev.user_name || "Verified Client"}</span>
-                    <span className="text-[10px] text-zinc-500">{new Date(rev.created_at).toLocaleDateString()}</span>
-                  </div>
                 </div>
               ))}
             </div>
