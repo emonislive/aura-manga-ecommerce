@@ -25,6 +25,8 @@ export default function AdminDashboard() {
   // Pagination & Monthly Audit State
   const [adminCatalogPage, setAdminCatalogPage] = useState(1);
   const [adminPageSize, setAdminPageSize] = useState(10);
+  const [salesRankPage, setSalesRankPage] = useState(1);
+  const [salesRankPageSize, setSalesRankPageSize] = useState(10);
   const [monthlyFilterDate, setMonthlyFilterDate] = useState(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1271,7 +1273,7 @@ export default function AdminDashboard() {
                         </h3>
                       </div>
                       <span className="text-[11px] text-zinc-500 font-bold">
-                        Sorted from Rank #1 (Bestseller) to Rank #{rankedProducts.length}
+                        Showing {(salesRankPage - 1) * salesRankPageSize + 1}–{Math.min(salesRankPage * salesRankPageSize, rankedProducts.length)} of {rankedProducts.length} Ranked Items
                       </span>
                     </div>
 
@@ -1290,10 +1292,12 @@ export default function AdminDashboard() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
-                          {rankedProducts.map((item, idx) => {
+                          {rankedProducts
+                            .slice((salesRankPage - 1) * salesRankPageSize, salesRankPage * salesRankPageSize)
+                            .map((item, idx) => {
+                            const rank = (salesRankPage - 1) * salesRankPageSize + idx + 1;
                             const soldQty = productSalesMap[item.id] || 0;
                             const totalRev = soldQty * Number(item.price || 0);
-                            const rank = idx + 1;
 
                             let statusBadge = "AVERAGE DEMAND";
                             let statusStyle = "bg-stone-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300";
@@ -1342,6 +1346,54 @@ export default function AdminDashboard() {
                         </tbody>
                       </table>
                     </div>
+
+                    {/* Sales Ranking Pagination Controls */}
+                    {rankedProducts.length > 0 && (
+                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-stone-200 dark:border-zinc-800 pt-4 font-mono text-xs">
+                        <div className="flex items-center gap-3 text-zinc-500">
+                          <span>
+                            Showing {(salesRankPage - 1) * salesRankPageSize + 1}–{Math.min(salesRankPage * salesRankPageSize, rankedProducts.length)} of {rankedProducts.length} Ranked Items
+                          </span>
+                          <span>|</span>
+                          <span>Items per page:</span>
+                          <select
+                            value={salesRankPageSize}
+                            onChange={(e) => {
+                              setSalesRankPageSize(Number(e.target.value));
+                              setSalesRankPage(1);
+                            }}
+                            className="bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 px-2 py-1 rounded-lg focus:outline-none cursor-pointer"
+                          >
+                            <option value={5}>5</option>
+                            <option value={10}>10</option>
+                            <option value={20}>20</option>
+                            <option value={50}>50</option>
+                          </select>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setSalesRankPage((p) => Math.max(1, p - 1))}
+                            disabled={salesRankPage === 1}
+                            className="px-3.5 py-1.5 rounded-xl border border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-300 dark:hover:bg-zinc-800 transition"
+                          >
+                            Previous
+                          </button>
+
+                          <span className="px-3 py-1.5 font-bold text-amber-700 dark:text-amber-300">
+                            Page {salesRankPage} of {Math.ceil(rankedProducts.length / salesRankPageSize) || 1}
+                          </span>
+
+                          <button
+                            onClick={() => setSalesRankPage((p) => Math.min(Math.ceil(rankedProducts.length / salesRankPageSize), p + 1))}
+                            disabled={salesRankPage >= Math.ceil(rankedProducts.length / salesRankPageSize)}
+                            className="px-3.5 py-1.5 rounded-xl border border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-300 dark:hover:bg-zinc-800 transition"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </>
               );
@@ -1418,134 +1470,159 @@ export default function AdminDashboard() {
 
             </div>
 
-            {/* Product Performance Breakdown Grid */}
-            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 space-y-6 shadow-xl">
+            {/* Product Rating Matrix & Bad Impression Tracker */}
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 space-y-6 shadow-xl font-mono text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-zinc-800 pb-4">
                 <div>
-                  <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
-                    PRODUCT RATING MATRIX
+                  <span className="text-[10px] tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+                    PRODUCT RATING & BAD IMPRESSION AUDIT
                   </span>
                   <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
-                    Product Performance Overview
+                    Product 1-to-5 Star Distribution & Sentiment Tracker
                   </h3>
                 </div>
 
                 {/* Star Filter Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase font-bold mr-1">Filter Reviews:</span>
+                  <span className="text-[10px] text-zinc-500 uppercase font-bold mr-1">Filter Products By Rating:</span>
                   <button
                     onClick={() => setAdminStarFilter("all")}
-                    className={`px-3 py-1 rounded-full text-xs font-mono font-bold transition ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
                       adminStarFilter === "all"
                         ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-md"
                         : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
                     }`}
                   >
-                    All ({allReviews.length})
+                    All Products ({products.length})
                   </button>
 
                   {[5, 4, 3, 2, 1].map((starNum) => (
                     <button
                       key={starNum}
                       onClick={() => setAdminStarFilter(adminStarFilter === String(starNum) ? "all" : String(starNum))}
-                      className={`px-3 py-1 rounded-full text-xs font-mono font-bold transition flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 ${
                         adminStarFilter === String(starNum)
-                          ? "bg-amber-500 text-zinc-950 shadow-md"
+                          ? starNum <= 2
+                            ? "bg-red-500 text-white shadow-md font-bold"
+                            : "bg-amber-500 text-zinc-950 shadow-md font-bold"
                           : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-amber-400"
                       }`}
                     >
-                      <Star className={`w-3 h-3 ${adminStarFilter === String(starNum) ? "fill-zinc-950" : "fill-amber-400 text-amber-400"}`} />
-                      {starNum}★ ({allReviews.filter((r) => Math.round(Number(r.rating)) === starNum).length})
+                      <Star className={`w-3 h-3 ${adminStarFilter === String(starNum) ? "fill-current" : "fill-amber-400 text-amber-400"}`} />
+                      {starNum}★
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Product Sentiment Table */}
-              <div className="space-y-4 font-mono text-xs">
-                <h4 className="text-xs uppercase tracking-widest text-zinc-500 font-bold">Catalog Performance Table</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {products.map((item) => {
-                    const itemReviews = allReviews.filter((r) => Number(r.product_id || r.productId) === Number(item.id));
-                    const isTopPerformer = Number(item.rating || 4.8) >= 4.5;
+              {/* Product Star Rating Breakdown Table */}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead>
+                    <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
+                      <th className="pb-3 px-2">Item</th>
+                      <th className="pb-3 px-2">Avg Rating</th>
+                      <th className="pb-3 px-2">5★ Count</th>
+                      <th className="pb-3 px-2">4★ Count</th>
+                      <th className="pb-3 px-2">3★ Count</th>
+                      <th className="pb-3 px-2">2★ Count</th>
+                      <th className="pb-3 px-2">1★ Count</th>
+                      <th className="pb-3 px-2 text-right">Impression Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
+                    {products
+                      .filter((item) => {
+                        if (adminStarFilter === "all") return true;
+                        const itemRevs = allReviews.filter((r) => Number(r.product_id || r.productId) === Number(item.id));
+                        const targetStar = Number(adminStarFilter);
+                        return itemRevs.some((r) => Math.round(Number(r.rating)) === targetStar);
+                      })
+                      .map((item) => {
+                        const itemRevs = allReviews.filter((r) => Number(r.product_id || r.productId) === Number(item.id));
+                        
+                        const c5 = itemRevs.filter((r) => Math.round(Number(r.rating)) === 5).length;
+                        const c4 = itemRevs.filter((r) => Math.round(Number(r.rating)) === 4).length;
+                        const c3 = itemRevs.filter((r) => Math.round(Number(r.rating)) === 3).length;
+                        const c2 = itemRevs.filter((r) => Math.round(Number(r.rating)) === 2).length;
+                        const c1 = itemRevs.filter((r) => Math.round(Number(r.rating)) === 1).length;
 
-                    return (
-                      <div key={item.id} className="bg-stone-200/80 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-2xl p-4 space-y-3 shadow-md flex flex-col justify-between">
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-3">
-                            <img src={item.image_url} alt={item.name} className="w-12 h-12 object-cover rounded-xl border border-stone-300 dark:border-zinc-800 shrink-0" />
-                            <div className="min-w-0 flex-1">
-                              <span className="text-[9px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-wider block">{item.category}</span>
-                              <h5 className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">{item.name}</h5>
-                              <p className="text-[10px] text-zinc-500 font-bold">৳{Number(item.price).toFixed(0)} BDT</p>
-                            </div>
-                          </div>
+                        const badCount = c1 + c2 + c3;
+                        const hasBadImpression = badCount > 0;
+                        const isExcellent = (c5 + c4) > 0 && badCount === 0;
 
-                          <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-zinc-800">
-                            <div className="flex items-center gap-1.5">
-                              <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                              <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100">{item.rating || 4.8}</span>
-                              <span className="text-[10px] text-zinc-500">({itemReviews.length} Reviews)</span>
-                            </div>
-
-                            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
-                              isTopPerformer
-                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                                : "bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30"
-                            }`}>
-                              {isTopPerformer ? "HIGH PERFORMER" : "NEEDS MONITORING"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <Link
-                          to={`/item/${item.id}`}
-                          className="w-full py-2 bg-stone-300 dark:bg-zinc-900 hover:bg-stone-400 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-[10px] font-bold uppercase tracking-wider rounded-xl text-center transition block"
-                        >
-                          View Item Reviews
-                        </Link>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Filtered Customer Reviews List */}
-              <div className="pt-6 border-t border-stone-200 dark:border-zinc-800 space-y-4 font-mono text-xs">
-                <h4 className="text-xs uppercase tracking-widest text-zinc-500 font-bold">
-                  All Feedbacks ({adminStarFilter === "all" ? "All Stars" : `${adminStarFilter} Stars Only`})
-                </h4>
-
-                {allReviews.filter((r) => adminStarFilter === "all" || Math.round(Number(r.rating)) === Number(adminStarFilter)).length === 0 ? (
-                  <div className="py-8 text-center text-zinc-500 italic">No reviews match this star filter.</div>
-                ) : (
-                  <div className="space-y-3">
-                    {allReviews
-                      .filter((r) => adminStarFilter === "all" || Math.round(Number(r.rating)) === Number(adminStarFilter))
-                      .map((rev, idx) => (
-                        <div key={rev.id || idx} className="bg-stone-200/80 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-zinc-900 dark:text-zinc-100">{rev.user_name || rev.username || "Verified Customer"}</span>
-                              <div className="flex items-center gap-1 text-amber-400">
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                  <Star key={i} className={`w-3.5 h-3.5 ${i < rev.rating ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-zinc-700"}`} />
-                                ))}
+                        return (
+                          <tr key={item.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
+                            <td className="py-4 px-2">
+                              <div className="flex items-center gap-3">
+                                <img src={item.image_url} alt={item.name} className="w-10 h-10 object-cover rounded-lg border border-stone-300 dark:border-zinc-800 shrink-0" />
+                                <div className="min-w-0">
+                                  <Link to={`/item/${item.id}`} className="font-bold text-xs text-zinc-900 dark:text-zinc-100 hover:text-amber-600 transition truncate max-w-xs block">
+                                    {item.name}
+                                  </Link>
+                                  <span className="text-[10px] text-zinc-500 block">৳{Number(item.price).toFixed(0)} BDT | {item.category}</span>
+                                </div>
                               </div>
-                              <span className="text-[10px] text-zinc-500">({rev.rating} Stars)</span>
-                            </div>
-                            <p className="text-xs font-serif italic text-zinc-700 dark:text-zinc-300">“{rev.comment}”</p>
-                          </div>
+                            </td>
 
-                          {rev.image_url && (
-                            <img src={rev.image_url} alt="Review attachment" className="w-12 h-12 object-cover rounded-lg border border-stone-300 dark:border-zinc-800 shrink-0" />
-                          )}
-                        </div>
-                      ))}
-                  </div>
-                )}
+                            <td className="py-4 px-2 font-bold text-zinc-900 dark:text-zinc-100">
+                              <div className="flex items-center gap-1">
+                                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                                <span>{item.rating || (itemRevs.length > 0 ? (itemRevs.reduce((s, r) => s + Number(r.rating), 0) / itemRevs.length).toFixed(1) : "5.0")}</span>
+                              </div>
+                            </td>
+
+                            <td className="py-4 px-2">
+                              <span className={`px-2 py-0.5 rounded font-bold ${c5 > 0 ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "text-zinc-500"}`}>
+                                {c5}
+                              </span>
+                            </td>
+
+                            <td className="py-4 px-2">
+                              <span className={`px-2 py-0.5 rounded font-bold ${c4 > 0 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "text-zinc-500"}`}>
+                                {c4}
+                              </span>
+                            </td>
+
+                            <td className="py-4 px-2">
+                              <span className={`px-2 py-0.5 rounded font-bold ${c3 > 0 ? "bg-amber-500/20 text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}>
+                                {c3}
+                              </span>
+                            </td>
+
+                            <td className="py-4 px-2">
+                              <span className={`px-2 py-0.5 rounded font-bold ${c2 > 0 ? "bg-red-500/20 text-red-600 dark:text-red-400" : "text-zinc-500"}`}>
+                                {c2}
+                              </span>
+                            </td>
+
+                            <td className="py-4 px-2">
+                              <span className={`px-2 py-0.5 rounded font-bold ${c1 > 0 ? "bg-red-500/30 text-red-600 dark:text-red-400" : "text-zinc-500"}`}>
+                                {c1}
+                              </span>
+                            </td>
+
+                            <td className="py-4 px-2 text-right">
+                              {hasBadImpression ? (
+                                <span className="px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30">
+                                  ⚠️ BAD IMPRESSION ({badCount} LOW RATINGS)
+                                </span>
+                              ) : isExcellent ? (
+                                <span className="px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                  🟢 EXCELLENT SENTIMENT
+                                </span>
+                              ) : (
+                                <span className="px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider bg-stone-200 dark:bg-zinc-800 text-zinc-500">
+                                  ⚪ NO REVIEWS YET
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
               </div>
-
             </div>
 
           </div>
