@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
 import { ShoppingBag, Heart, X, CheckCircle, ArrowRight } from "lucide-react";
 
 const ToastContext = createContext();
@@ -6,25 +6,27 @@ const ToastContext = createContext();
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
 
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
   const addToast = useCallback(({ title, message, image, type = "cart", actionLabel, onAction }) => {
-    const id = Date.now() + Math.random();
+    const id = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     setToasts((prev) => [...prev, { id, title, message, image, type, actionLabel, onAction }]);
 
     setTimeout(() => {
       removeToast(id);
     }, 4500);
-  }, []);
+  }, [removeToast]);
 
-  const removeToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  const value = useMemo(() => ({ addToast, removeToast }), [addToast, removeToast]);
 
   return (
-    <ToastContext.Provider value={{ addToast, removeToast }}>
+    <ToastContext.Provider value={value}>
       {children}
 
       {/* Floating Toast Notification Container */}
-      <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none">
+      <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none" aria-live="polite">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -33,8 +35,9 @@ export const ToastProvider = ({ children }) => {
             {toast.image ? (
               <img
                 src={toast.image}
-                alt={toast.title}
+                alt=""
                 className="w-12 h-12 rounded-xl object-cover border border-zinc-700/80 shrink-0"
+                loading="lazy"
               />
             ) : (
               <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400">
