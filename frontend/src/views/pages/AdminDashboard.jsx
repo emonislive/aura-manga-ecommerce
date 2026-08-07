@@ -21,6 +21,15 @@ export default function AdminDashboard() {
   const [adminStarFilter, setAdminStarFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  
+  // Pagination & Monthly Audit State
+  const [adminCatalogPage, setAdminCatalogPage] = useState(1);
+  const [adminPageSize, setAdminPageSize] = useState(10);
+  const [monthlyFilterDate, setMonthlyFilterDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+
   const [loading, setLoading] = useState(true);
 
   // Modals State
@@ -596,85 +605,225 @@ export default function AdminDashboard() {
             </div>
           </div>
 
+          {/* --- MONTHLY INVENTORY & SALES VELOCITY AUDIT BAR --- */}
+          {(() => {
+            const monthlyOrders = orders.filter((o) => {
+              if (!o.created_at) return true;
+              const orderMonth = new Date(o.created_at).toISOString().slice(0, 7);
+              return orderMonth === monthlyFilterDate;
+            });
+
+            const monthlyUnitsSold = monthlyOrders.reduce((sum, ord) => {
+              return sum + (ord.items?.reduce((s, it) => s + Number(it.quantity || 1), 0) || 0);
+            }, 0);
+
+            const monthlyRevenue = monthlyOrders.reduce((sum, ord) => sum + Number(ord.total_amount || 0), 0);
+
+            const totalStockInInventory = products.reduce((sum, p) => sum + Number(p.stock_quantity || 20), 0);
+
+            const monthOptions = [
+              { value: "2026-08", label: "August 2026" },
+              { value: "2026-07", label: "July 2026" },
+              { value: "2026-06", label: "June 2026" },
+              { value: "2026-05", label: "May 2026" },
+            ];
+
+            return (
+              <div className="bg-stone-100 dark:bg-zinc-900/80 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 space-y-4 backdrop-blur-xl shadow-xl font-mono text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-zinc-800 pb-4">
+                  <div>
+                    <span className="text-[10px] tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold flex items-center gap-1.5">
+                      <BarChart3 className="w-3.5 h-3.5 text-amber-500" /> MONTHLY STOCK & SALES COUNT AUDIT
+                    </span>
+                    <h4 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">Monthly Product Inventory & Sales Report</h4>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-zinc-500 font-bold">Select Audit Month:</span>
+                    <select
+                      value={monthlyFilterDate}
+                      onChange={(e) => setMonthlyFilterDate(e.target.value)}
+                      className="bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-1.5 rounded-xl font-bold focus:outline-none cursor-pointer"
+                    >
+                      {monthOptions.map((m) => (
+                        <option key={m.value} value={m.value} className="bg-stone-100 dark:bg-zinc-900">{m.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                  <div className="bg-stone-200/60 dark:bg-zinc-950/80 border border-stone-300 dark:border-zinc-800 p-4 rounded-2xl space-y-1">
+                    <span className="text-[10px] text-zinc-500 uppercase font-bold">MONTHLY ORDERS PLACED</span>
+                    <p className="text-2xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{monthlyOrders.length} <span className="text-xs text-zinc-500 font-mono">Orders</span></p>
+                    <span className="text-[10px] text-amber-600 dark:text-amber-400">Target Month Volume</span>
+                  </div>
+
+                  <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-2xl space-y-1">
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 uppercase font-bold">MONTHLY STOCK SOLD</span>
+                    <p className="text-2xl font-serif font-bold text-emerald-600 dark:text-emerald-400">{monthlyUnitsSold} <span className="text-xs font-mono">Units Sold</span></p>
+                    <span className="text-[10px] text-zinc-500">Manga Copies Purchased</span>
+                  </div>
+
+                  <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl space-y-1">
+                    <span className="text-[10px] text-amber-700 dark:text-amber-400 uppercase font-bold">TOTAL STOCK IN INVENTORY</span>
+                    <p className="text-2xl font-serif font-bold text-zinc-900 dark:text-zinc-100">{totalStockInInventory} <span className="text-xs text-zinc-500 font-mono">In Stock</span></p>
+                    <span className="text-[10px] text-zinc-500">Managed Store Catalog Volumes</span>
+                  </div>
+
+                  <div className="bg-stone-200/60 dark:bg-zinc-950/80 border border-stone-300 dark:border-zinc-800 p-4 rounded-2xl space-y-1">
+                    <span className="text-[10px] text-zinc-500 uppercase font-bold">MONTHLY REVENUE</span>
+                    <p className="text-2xl font-serif font-bold text-emerald-600 dark:text-emerald-400">৳{monthlyRevenue.toFixed(0)} <span className="text-xs text-zinc-500 font-mono">BDT</span></p>
+                    <span className="text-[10px] text-zinc-500">Gross Sales Earnings</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
         </div>
 
-        {/* --- TAB 1: CATALOG MANAGEMENT --- */}
+        {/* --- TAB 1: CATALOG MANAGEMENT WITH PAGINATION --- */}
         {activeTab === "catalog" && (
-          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 backdrop-blur-xl space-y-6 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Furniture Products Index</h3>
-              <span className="text-xs font-mono text-zinc-500 font-bold">
-                Showing {products.filter((p) => !searchQuery.trim() || String(p.id).includes(searchQuery) || p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || p.category?.toLowerCase().includes(searchQuery.toLowerCase())).length} of {products.length} Products
-              </span>
-            </div>
-            {loading ? (
-              <div className="flex justify-center items-center py-16 text-amber-600 dark:text-amber-300 font-mono text-xs gap-3">
-                <RefreshCw className="w-5 h-5 animate-spin" /> LOADING ADMIN CATALOG...
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
-                      <th className="pb-3 px-2">ID</th>
-                      <th className="pb-3 px-2">Item</th>
-                      <th className="pb-3 px-2">Category</th>
-                      <th className="pb-3 px-2">Price</th>
-                      <th className="pb-3 px-2">Sales</th>
-                      <th className="pb-3 px-2">Trending</th>
-                      <th className="pb-3 px-2">Status</th>
-                      <th className="pb-3 px-2 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
-                    {products
-                      .filter((p) => !searchQuery.trim() || String(p.id).includes(searchQuery) || p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || p.category?.toLowerCase().includes(searchQuery.toLowerCase()))
-                      .map((item) => (
-                      <tr key={item.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
-                        <td className="py-3 px-2 font-bold text-amber-700 dark:text-amber-300">#{item.id}</td>
-                        <td className="py-3 px-2 flex items-center gap-3">
-                          <img src={item.image_url} alt="" className="w-10 h-10 rounded-xl object-cover border border-stone-300 dark:border-zinc-800" />
-                          <div>
-                            <span className="font-bold text-zinc-900 dark:text-zinc-100 block truncate max-w-xs">{item.name}</span>
-                            <span className="text-[10px] text-zinc-500 truncate block max-w-xs">{item.material}</span>
+          <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl space-y-6 shadow-xl">
+            {(() => {
+              const filteredList = products.filter((p) => {
+                if (!searchQuery.trim()) return true;
+                const q = searchQuery.toLowerCase();
+                return String(p.id).includes(q) || p.name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q);
+              });
+
+              const totalPages = Math.ceil(filteredList.length / adminPageSize) || 1;
+              const pagedProducts = filteredList.slice((adminCatalogPage - 1) * adminPageSize, adminCatalogPage * adminPageSize);
+
+              return (
+                <>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Furniture Products Index</h3>
+                    <span className="text-xs font-mono text-zinc-500 font-bold">
+                      Showing {filteredList.length > 0 ? (adminCatalogPage - 1) * adminPageSize + 1 : 0}–{Math.min(adminCatalogPage * adminPageSize, filteredList.length)} of {filteredList.length} Products
+                    </span>
+                  </div>
+
+                  {loading ? (
+                    <div className="flex justify-center items-center py-16 text-amber-600 dark:text-amber-300 font-mono text-xs gap-3">
+                      <RefreshCw className="w-5 h-5 animate-spin" /> LOADING ADMIN CATALOG...
+                    </div>
+                  ) : (
+                    <>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs font-mono">
+                          <thead>
+                            <tr className="border-b border-stone-300 dark:border-zinc-800 text-zinc-500 uppercase tracking-wider">
+                              <th className="pb-3 px-2">ID</th>
+                              <th className="pb-3 px-2">Item</th>
+                              <th className="pb-3 px-2">Category</th>
+                              <th className="pb-3 px-2">Price</th>
+                              <th className="pb-3 px-2">Sales</th>
+                              <th className="pb-3 px-2">Trending</th>
+                              <th className="pb-3 px-2">Status</th>
+                              <th className="pb-3 px-2 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-200 dark:divide-zinc-800/60 text-zinc-800 dark:text-zinc-300">
+                            {pagedProducts.map((item) => (
+                              <tr key={item.id} className="hover:bg-stone-200/60 dark:hover:bg-zinc-800/40 transition">
+                                <td className="py-3 px-2 font-bold text-amber-700 dark:text-amber-300">#{item.id}</td>
+                                <td className="py-3 px-2 flex items-center gap-3">
+                                  <img src={item.image_url} alt="" className="w-10 h-10 rounded-xl object-cover border border-stone-300 dark:border-zinc-800" />
+                                  <div>
+                                    <span className="font-bold text-zinc-900 dark:text-zinc-100 block truncate max-w-xs">{item.name}</span>
+                                    <span className="text-[10px] text-zinc-500 truncate block max-w-xs">{item.material}</span>
+                                  </div>
+                                </td>
+                                <td className="py-3 px-2 font-semibold">{item.category}</td>
+                                <td className="py-3 px-2 font-bold text-zinc-900 dark:text-zinc-100">৳ {Number(item.price).toFixed(0)} BDT</td>
+                                <td className="py-3 px-2 font-bold text-emerald-600 dark:text-emerald-400">{item.sales_count || 0} sold</td>
+                                <td className="py-3 px-2">
+                                  <button
+                                    onClick={() => handleToggleTrending(item)}
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
+                                      item.is_trending
+                                        ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 font-black shadow-sm"
+                                        : "bg-stone-200 dark:bg-zinc-800 text-zinc-500 border-stone-300 dark:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-100"
+                                    }`}
+                                  >
+                                    {item.is_trending ? "🔥 Trending" : "⚪ Set Trending"}
+                                  </button>
+                                </td>
+                                <td className="py-3 px-2">
+                                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                                    item.in_stock ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" : "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30"
+                                  }`}>
+                                    {item.in_stock ? "In Stock" : "Out of Stock"}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-2 text-right space-x-2">
+                                  <button onClick={() => handleOpenEditModal(item)} className="p-2 bg-stone-200 dark:bg-zinc-800 hover:bg-stone-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-lg transition">
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button onClick={() => handleDeleteProduct(item.id)} className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Catalog Pagination Controls */}
+                      {filteredList.length > 0 && (
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-stone-200 dark:border-zinc-800 pt-4 font-mono text-xs">
+                          <div className="flex items-center gap-3 text-zinc-500">
+                            <span>
+                              Showing {(adminCatalogPage - 1) * adminPageSize + 1}–{Math.min(adminCatalogPage * adminPageSize, filteredList.length)} of {filteredList.length} items
+                            </span>
+                            <span>|</span>
+                            <span>Items per page:</span>
+                            <select
+                              value={adminPageSize}
+                              onChange={(e) => {
+                                setAdminPageSize(Number(e.target.value));
+                                setAdminCatalogPage(1);
+                              }}
+                              className="bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 px-2 py-1 rounded-lg focus:outline-none cursor-pointer"
+                            >
+                              <option value={5}>5</option>
+                              <option value={10}>10</option>
+                              <option value={20}>20</option>
+                              <option value={50}>50</option>
+                            </select>
                           </div>
-                        </td>
-                        <td className="py-3 px-2 font-semibold">{item.category}</td>
-                        <td className="py-3 px-2 font-bold text-zinc-900 dark:text-zinc-100">৳ {Number(item.price).toFixed(0)} BDT</td>
-                        <td className="py-3 px-2 font-bold text-emerald-600 dark:text-emerald-400">{item.sales_count || 0} sold</td>
-                        <td className="py-3 px-2">
-                          <button
-                            onClick={() => handleToggleTrending(item)}
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
-                              item.is_trending
-                                ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 font-black shadow-sm"
-                                : "bg-stone-200 dark:bg-zinc-800 text-zinc-500 border-stone-300 dark:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-100"
-                            }`}
-                          >
-                            {item.is_trending ? "🔥 Trending" : "⚪ Set Trending"}
-                          </button>
-                        </td>
-                        <td className="py-3 px-2">
-                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            item.in_stock ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" : "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30"
-                          }`}>
-                            {item.in_stock ? "In Stock" : "Out of Stock"}
-                          </span>
-                        </td>
-                        <td className="py-3 px-2 text-right space-x-2">
-                          <button onClick={() => handleOpenEditModal(item)} className="p-2 bg-stone-200 dark:bg-zinc-800 hover:bg-stone-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-lg transition">
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => handleDeleteProduct(item.id)} className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setAdminCatalogPage((p) => Math.max(1, p - 1))}
+                              disabled={adminCatalogPage === 1}
+                              className="px-3.5 py-1.5 rounded-xl border border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-300 dark:hover:bg-zinc-800 transition"
+                            >
+                              Previous
+                            </button>
+
+                            <span className="px-3 py-1.5 font-bold text-amber-700 dark:text-amber-300">
+                              Page {adminCatalogPage} of {totalPages}
+                            </span>
+
+                            <button
+                              onClick={() => setAdminCatalogPage((p) => Math.min(totalPages, p + 1))}
+                              disabled={adminCatalogPage >= totalPages}
+                              className="px-3.5 py-1.5 rounded-xl border border-stone-300 dark:border-zinc-800 bg-stone-200 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-300 dark:hover:bg-zinc-800 transition"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
 
