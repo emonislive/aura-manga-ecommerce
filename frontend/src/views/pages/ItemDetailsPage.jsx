@@ -406,23 +406,25 @@ export default function ItemDetailsPage() {
 
         {/* REAL PRODUCT REVIEWS SECTION */}
         <section className="max-w-[1450px] mx-auto px-4 sm:px-6 pt-12 border-t border-stone-200 dark:border-zinc-900 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-stone-200 dark:border-zinc-800/80 pb-6">
-            <div>
-              <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-zinc-800/80 pb-6">
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block font-bold">
                 CUSTOMER REVIEWS & RATINGS
               </span>
-              <h2 className="text-3xl font-serif text-zinc-900 dark:text-zinc-100 flex items-center gap-3">
-                Verified Product Reviews
-                <span className="text-sm font-mono font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-3 py-1 rounded-none inline-flex items-center gap-1">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  {reviewsData.average_rating} / 5.0
-                </span>
-              </h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xl sm:text-2xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                  Verified Product Reviews
+                </h2>
+                <div className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 rounded-full text-xs font-mono font-bold shrink-0">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                  <span>{Number(reviewsData.average_rating || 5.0).toFixed(1)} / 5.0</span>
+                </div>
+              </div>
             </div>
 
             <button
               onClick={() => setReviewModalOpen(true)}
-              className="px-6 py-3 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-lg inline-flex items-center gap-2"
+              className="px-5 py-2.5 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-md inline-flex items-center gap-2 self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               Write A Review
