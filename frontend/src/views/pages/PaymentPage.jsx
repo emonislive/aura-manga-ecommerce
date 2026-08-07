@@ -24,7 +24,8 @@ import {
     Flame,
     Rocket,
     Banknote,
-    MapPin
+    MapPin,
+    ShoppingBag
 } from "lucide-react";
 
 const BANGLADESH_CITIES = [
@@ -43,6 +44,7 @@ const BANGLADESH_CITIES = [
 
 export default function PaymentPage() {
     const { items, subtotal, clearCart } = useCart();
+    const { addToast } = useToast();
     const navigate = useNavigate();
 
     // Delivery charges: Inside Dhaka = 80 TK, Outside = 120 TK
