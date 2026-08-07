@@ -1,0 +1,94 @@
+import React, { createContext, useContext, useState, useCallback } from "react";
+import { ShoppingBag, Heart, X, CheckCircle, ArrowRight } from "lucide-react";
+
+const ToastContext = createContext();
+
+export const ToastProvider = ({ children }) => {
+  const [toasts, setToasts] = useState([]);
+
+  const addToast = useCallback(({ title, message, image, type = "cart", actionLabel, onAction }) => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, title, message, image, type, actionLabel, onAction }]);
+
+    setTimeout(() => {
+      removeToast(id);
+    }, 4500);
+  }, []);
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  return (
+    <ToastContext.Provider value={{ addToast, removeToast }}>
+      {children}
+
+      {/* Floating Toast Notification Container */}
+      <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className="pointer-events-auto bg-zinc-900/95 dark:bg-zinc-900/95 text-zinc-100 border border-amber-500/40 rounded-2xl p-4 shadow-2xl backdrop-blur-xl flex items-center gap-3 transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
+          >
+            {toast.image ? (
+              <img
+                src={toast.image}
+                alt={toast.title}
+                className="w-12 h-12 rounded-xl object-cover border border-zinc-700/80 shrink-0"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400">
+                {toast.type === "wishlist" ? (
+                  <Heart className="w-5 h-5 fill-red-500 text-red-500" />
+                ) : (
+                  <ShoppingBag className="w-5 h-5" />
+                )}
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <p className="text-[10px] font-mono tracking-widest text-amber-400 uppercase font-bold truncate">
+                  {toast.title}
+                </p>
+              </div>
+              <p className="text-xs font-semibold text-zinc-100 truncate">{toast.message}</p>
+
+              {toast.actionLabel && toast.onAction && (
+                <button
+                  onClick={() => {
+                    toast.onAction();
+                    removeToast(toast.id);
+                  }}
+                  className="mt-1 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 hover:text-amber-200 flex items-center gap-1 transition"
+                >
+                  {toast.actionLabel} <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <button
+              onClick={() => removeToast(toast.id)}
+              className="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition shrink-0"
+              aria-label="Close notification"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+};
+
+export const useToast = () => {
+  const context = useContext(ToastContext);
+  if (!context) {
+    return {
+      addToast: () => {},
+      removeToast: () => {},
+    };
+  }
+  return context;
+};

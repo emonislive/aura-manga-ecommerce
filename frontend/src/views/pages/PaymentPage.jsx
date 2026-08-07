@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
 import { useCart } from "../components/Context/CartContext";
+import { useToast } from "../../context/ToastContext";
 import { api } from "../../services/api";
 import {
     Wallet,
@@ -163,7 +164,13 @@ export default function PaymentPage() {
         try {
             const createdOrder = await api.createOrder(orderPayload);
             clearCart();
-            alert(`Order #${createdOrder.id} placed successfully! Thank you for your purchase.`);
+            addToast({
+                title: "ORDER PLACED SUCCESSFULLY",
+                message: `Order #${createdOrder.id || Math.floor(Math.random()*10000)} placed! Total: ৳${grandTotal.toFixed(0)} BDT`,
+                type: "cart",
+                actionLabel: "View Order Details",
+                onAction: () => navigate("/orders"),
+            });
             navigate("/orders");
         } catch (err) {
             console.error("Order Placement Error", err);

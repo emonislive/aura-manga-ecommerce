@@ -166,6 +166,25 @@ export default function ItemDetailsPage() {
     }
   };
 
+  // Star rating filter state
+  const [starFilter, setStarFilter] = useState("all");
+
+  const filteredReviewsList = useMemo(() => {
+    const list = reviewsData.reviews || [];
+    if (starFilter === "all") return list;
+    return list.filter((r) => Number(r.rating) === Number(starFilter));
+  }, [reviewsData.reviews, starFilter]);
+
+  const starCounts = useMemo(() => {
+    const list = reviewsData.reviews || [];
+    const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    list.forEach((r) => {
+      const star = Math.round(Number(r.rating || 5));
+      if (counts[star] !== undefined) counts[star]++;
+    });
+    return counts;
+  }, [reviewsData.reviews]);
+
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans selection:bg-zinc-900 selection:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-500">
       <TopNavbar />
@@ -404,7 +423,7 @@ export default function ItemDetailsPage() {
 
         </div>
 
-        {/* REAL PRODUCT REVIEWS SECTION */}
+        {/* REAL PRODUCT REVIEWS SECTION WITH STAR RATING BREAKDOWN & FILTER */}
         <section className="max-w-[1450px] mx-auto px-4 sm:px-6 pt-12 border-t border-stone-200 dark:border-zinc-900 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-zinc-800/80 pb-6">
             <div className="space-y-1">
@@ -431,25 +450,118 @@ export default function ItemDetailsPage() {
             </button>
           </div>
 
+          {/* 1 to 5 Star Rating Breakdown & Star Filter Toolbar */}
+          {reviewsData.reviews.length > 0 && (
+            <div className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-2xl p-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                
+                {/* Overall Score */}
+                <div className="md:col-span-4 text-center md:border-r border-stone-200 dark:border-zinc-800 pr-4 space-y-1">
+                  <span className="text-4xl font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                    {Number(reviewsData.average_rating || 5.0).toFixed(1)}
+                  </span>
+                  <div className="flex items-center justify-center gap-1 text-amber-400 my-1">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className={`w-4 h-4 ${i < Math.round(reviewsData.average_rating || 5) ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-zinc-700"}`} />
+                    ))}
+                  </div>
+                  <p className="text-xs font-mono text-zinc-500">Based on {reviewsData.reviews.length} verified ratings</p>
+                </div>
+
+                {/* Rating Distribution Bars */}
+                <div className="md:col-span-8 space-y-2 text-xs font-mono">
+                  {[5, 4, 3, 2, 1].map((starNum) => {
+                    const count = starCounts[starNum] || 0;
+                    const total = reviewsData.reviews.length || 1;
+                    const percentage = Math.round((count / total) * 100);
+
+                    return (
+                      <div
+                        key={starNum}
+                        onClick={() => setStarFilter(starFilter === String(starNum) ? "all" : String(starNum))}
+                        className="flex items-center gap-3 cursor-pointer group"
+                      >
+                        <span className="w-12 text-zinc-700 dark:text-zinc-300 font-bold group-hover:text-amber-500 transition">
+                          {starNum} Star
+                        </span>
+
+                        <div className="flex-1 h-2.5 bg-stone-200 dark:bg-zinc-950 rounded-full overflow-hidden border border-stone-300 dark:border-zinc-800">
+                          <div
+                            style={{ width: `${percentage}%` }}
+                            className={`h-full transition-all duration-500 ${
+                              starFilter === String(starNum) ? "bg-amber-500" : "bg-amber-400/80 group-hover:bg-amber-500"
+                            }`}
+                          />
+                        </div>
+
+                        <span className="w-14 text-right text-zinc-500">
+                          {count} ({percentage}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+              </div>
+
+              {/* Interactive Star Filter Tabs (All, 5★, 4★, 3★, 2★, 1★) */}
+              <div className="pt-4 border-t border-stone-200 dark:border-zinc-800/80 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-mono tracking-widest text-zinc-500 uppercase font-bold mr-2">
+                  Filter By Rating:
+                </span>
+
+                <button
+                  onClick={() => setStarFilter("all")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold transition ${
+                    starFilter === "all"
+                      ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-md"
+                      : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-amber-400"
+                  }`}
+                >
+                  All ({reviewsData.reviews.length})
+                </button>
+
+                {[5, 4, 3, 2, 1].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setStarFilter(starFilter === String(s) ? "all" : String(s))}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold transition flex items-center gap-1 ${
+                      starFilter === String(s)
+                        ? "bg-amber-500 text-zinc-950 shadow-md"
+                        : "bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-amber-400"
+                    }`}
+                  >
+                    <Star className={`w-3 h-3 ${starFilter === String(s) ? "fill-zinc-950" : "fill-amber-400 text-amber-400"}`} />
+                    {s} Stars ({starCounts[s] || 0})
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Reviews List */}
           {reviewsLoading ? (
             <div className="py-12 text-center font-mono text-xs text-amber-600 dark:text-amber-300 flex items-center justify-center gap-2">
               <RefreshCw className="w-4 h-4 animate-spin" /> Loading reviews...
             </div>
-          ) : reviewsData.reviews.length === 0 ? (
+          ) : filteredReviewsList.length === 0 ? (
             <div className="py-12 text-center bg-stone-100 dark:bg-zinc-900/40 border border-stone-300 dark:border-zinc-800/80 rounded-none space-y-3">
               <MessageSquare className="w-8 h-8 text-zinc-400 mx-auto" />
-              <p className="text-sm font-serif text-zinc-600 dark:text-zinc-400">No customer reviews yet for this product.</p>
-              <button
-                onClick={() => setReviewModalOpen(true)}
-                className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300 underline"
-              >
-                Be the first to rate this product!
-              </button>
+              <p className="text-sm font-serif text-zinc-600 dark:text-zinc-400">
+                {starFilter === "all" ? "No customer reviews yet for this product." : `No ${starFilter}-star reviews found.`}
+              </p>
+              {starFilter !== "all" && (
+                <button
+                  onClick={() => setStarFilter("all")}
+                  className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300 underline"
+                >
+                  Show all reviews
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {reviewsData.reviews.map((rev) => (
+              {filteredReviewsList.map((rev) => (
                 <div key={rev.id} className="bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-none p-6 space-y-4 shadow-md">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1 text-amber-400">

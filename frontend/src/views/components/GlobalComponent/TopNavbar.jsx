@@ -4,12 +4,13 @@ import { useCart } from "../Context/CartContext";
 import { useAuth } from "../../../context/AuthContext";
 import { useWishlist } from "../../../context/WishlistContext";
 import { useTheme } from "../../../context/ThemeContext";
-import { ShoppingBag, X, Plus, Minus, Heart, Package, LogOut, LogIn, Sun, Moon, ShieldCheck, ChevronDown } from "lucide-react";
+import { ShoppingBag, X, Plus, Minus, Heart, Package, LogOut, LogIn, Sun, Moon, ShieldCheck, ChevronDown, Home, BookOpen, Info, Mail } from "lucide-react";
 import BottomNavbar from "./BottomNavbar";
+import WishlistDrawer from "./WishlistDrawer";
 
 export default function TopNavbar() {
   const { user, logout } = useAuth();
-  const { wishlistItems } = useWishlist();
+  const { wishlistItems, setWishlistDrawerOpen } = useWishlist();
   const { items, totalCount, subtotal, inc, dec, remove } = useCart();
   const { theme, toggleTheme } = useTheme();
 
@@ -104,19 +105,19 @@ export default function TopNavbar() {
               {theme === "dark" ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-zinc-700" />}
             </button>
 
-            {/* Wishlist Link */}
-            <Link
-              to="/list"
+            {/* Wishlist Link & Drawer Trigger */}
+            <button
+              onClick={() => setWishlistDrawerOpen(true)}
               className="relative p-2 opacity-75 hover:opacity-100 transition-opacity hidden sm:block"
-              title="Saved Items"
+              title="View Wishlist / Saved Items"
             >
-              <Heart className="w-4 h-4 text-red-500" />
+              <Heart className="w-4 h-4 text-red-500 fill-red-500/20" />
               {wishlistItems.length > 0 && (
                 <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-amber-400 text-zinc-950 font-bold text-[9px] rounded-full flex items-center justify-center">
                   {wishlistItems.length}
                 </span>
               )}
-            </Link>
+            </button>
 
             {/* Slide-out Cart Trigger Button */}
             <button
@@ -223,43 +224,48 @@ export default function TopNavbar() {
               </div>
 
               {/* Navigation Links */}
-              <div className="py-6 flex flex-col gap-4 text-sm font-bold uppercase tracking-widest">
+              <div className="py-6 flex flex-col gap-2 text-xs font-bold uppercase tracking-[0.2em]">
                 <Link
                   to="/"
                   onClick={() => setMobileNavOpen(false)}
-                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                  className="py-3 px-3 rounded-xl hover:bg-base-200 transition flex items-center gap-3"
                 >
-                  🏠 Home
+                  <Home className="w-4 h-4 text-amber-500" />
+                  Home
                 </Link>
                 <Link
                   to="/list"
                   onClick={() => setMobileNavOpen(false)}
-                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                  className="py-3 px-3 rounded-xl hover:bg-base-200 transition flex items-center gap-3"
                 >
-                  📚 Products Catalog
+                  <BookOpen className="w-4 h-4 text-amber-500" />
+                  Products Catalog
                 </Link>
                 <Link
                   to="/about-us"
                   onClick={() => setMobileNavOpen(false)}
-                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                  className="py-3 px-3 rounded-xl hover:bg-base-200 transition flex items-center gap-3"
                 >
-                  📖 About Us
+                  <Info className="w-4 h-4 text-amber-500" />
+                  About Us
                 </Link>
                 <Link
                   to="/contact-us"
                   onClick={() => setMobileNavOpen(false)}
-                  className="py-2 px-3 rounded-xl hover:bg-base-200 transition"
+                  className="py-3 px-3 rounded-xl hover:bg-base-200 transition flex items-center gap-3"
                 >
-                  ✉️ Contact Us
+                  <Mail className="w-4 h-4 text-amber-500" />
+                  Contact Us
                 </Link>
 
                 {user && (
                   <Link
                     to="/orders"
                     onClick={() => setMobileNavOpen(false)}
-                    className="py-2 px-3 rounded-xl hover:bg-base-200 transition text-amber-500"
+                    className="py-3 px-3 rounded-xl hover:bg-base-200 transition flex items-center gap-3 text-amber-500"
                   >
-                    📦 My Orders
+                    <Package className="w-4 h-4" />
+                    My Orders
                   </Link>
                 )}
 
@@ -267,9 +273,10 @@ export default function TopNavbar() {
                   <Link
                     to="/admin"
                     onClick={() => setMobileNavOpen(false)}
-                    className="py-2 px-3 rounded-xl hover:bg-base-200 transition text-amber-500 font-bold"
+                    className="py-3 px-3 rounded-xl hover:bg-base-200 transition flex items-center gap-3 text-amber-500 font-bold"
                   >
-                    🛡️ Admin Dashboard
+                    <ShieldCheck className="w-4 h-4" />
+                    Admin Dashboard
                   </Link>
                 )}
               </div>
@@ -404,12 +411,25 @@ export default function TopNavbar() {
                     Checkout
                   </Link>
                 </div>
+
+                <button
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    setWishlistDrawerOpen(true);
+                  }}
+                  className="w-full py-2.5 rounded-full border border-amber-500/40 text-amber-500 hover:bg-amber-500/10 text-center text-xs font-mono tracking-wider uppercase font-bold transition flex items-center justify-center gap-2"
+                >
+                  <Heart className="w-3.5 h-3.5 fill-amber-500/20" /> View Wishlist ({wishlistItems.length})
+                </button>
               </div>
             )}
 
           </div>
         </div>
       )}
+
+      {/* Slide-out Wishlist Drawer */}
+      <WishlistDrawer />
 
       {/* Floating Mobile Bottom Navigation Bar */}
       <BottomNavbar />

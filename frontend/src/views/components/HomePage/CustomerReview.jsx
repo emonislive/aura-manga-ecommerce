@@ -14,6 +14,7 @@ const fallbackReviews = [
 export default function CustomerReview() {
   const [liveReviews, setLiveReviews] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     const fetchReviews = async () => {
@@ -37,14 +38,14 @@ export default function CustomerReview() {
       .slice(0, 10);
   }, [liveReviews]);
 
-  // Auto Slider Timer (4 seconds)
+  // Auto Slider Timer (4 seconds) - Pauses when mouse hovers over review section
   useEffect(() => {
-    if (reviews.length <= 1) return;
+    if (reviews.length <= 1 || isPaused) return;
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % reviews.length);
     }, 4000);
     return () => clearInterval(timer);
-  }, [reviews.length]);
+  }, [reviews.length, isPaused]);
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev === 0 ? reviews.length - 1 : prev - 1));
@@ -56,8 +57,14 @@ export default function CustomerReview() {
 
   if (reviews.length === 0) return null;
 
+  const displayCount = Math.min(3, reviews.length);
+
   return (
-    <section className="space-y-8 max-w-[1450px] mx-auto px-4 sm:px-6">
+    <section
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="space-y-8 max-w-[1450px] mx-auto px-4 sm:px-6"
+    >
       <div className="border-b border-stone-200 dark:border-zinc-900 pb-6 flex items-center justify-between">
         <div>
           <span className="text-[10px] font-mono tracking-[0.25em] text-amber-700 dark:text-amber-300 uppercase block mb-1 font-bold">
@@ -88,19 +95,20 @@ export default function CustomerReview() {
         </div>
       </div>
 
-      {/* Testimonials Auto-Slider View */}
+      {/* Testimonials Slider View */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {[0, 1, 2].map((offset) => {
+        {Array.from({ length: displayCount }).map((_, offset) => {
           const idx = (currentIndex + offset) % reviews.length;
           const rev = reviews[idx];
           if (!rev) return null;
 
           const avatarImg = rev.image_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800";
           const isMainSlide = offset === 0;
+          const cardKey = `rev-${rev.id || idx}-pos-${offset}`;
 
           return (
             <div
-              key={rev.id || idx}
+              key={cardKey}
               className={`rounded-none bg-stone-100 dark:bg-zinc-900/60 border p-6 flex flex-col justify-between transition-all duration-500 shadow-xl ${
                 isMainSlide
                   ? "border-amber-500/80 ring-1 ring-amber-500/30 scale-102"

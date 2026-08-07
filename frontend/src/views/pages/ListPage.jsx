@@ -17,7 +17,8 @@ export default function ListPage() {
   const [selectedCat, setSelectedCat] = useState(catParam);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("newest");
-  const [maxPrice, setMaxPrice] = useState(2000);
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(20000);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [featuredOnly, setFeaturedOnly] = useState(false);
 
@@ -39,6 +40,7 @@ export default function ListPage() {
           category: selectedCat,
           search: searchQuery,
           sort_by: sortBy,
+          min_price: minPrice,
           max_price: maxPrice,
           in_stock_only: inStockOnly,
           featured_only: featuredOnly,
@@ -66,7 +68,7 @@ export default function ListPage() {
       }
     };
     fetchCatalog();
-  }, [selectedCat, searchQuery, sortBy, maxPrice, inStockOnly, featuredOnly, page, pageSize]);
+  }, [selectedCat, searchQuery, sortBy, minPrice, maxPrice, inStockOnly, featuredOnly, page, pageSize]);
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -74,7 +76,8 @@ export default function ListPage() {
     setSelectedCat("All");
     setSearchQuery("");
     setSortBy("newest");
-    setMaxPrice(2000);
+    setMinPrice(0);
+    setMaxPrice(20000);
     setInStockOnly(false);
     setFeaturedOnly(false);
     setPage(1);
@@ -180,24 +183,66 @@ export default function ListPage() {
               </div>
             </div>
 
-            {/* Price Slider */}
-            <div className="space-y-3 pt-6 border-t border-stone-200 dark:border-zinc-800/80">
+            {/* Min - Max Price Filter */}
+            <div className="space-y-4 pt-6 border-t border-stone-200 dark:border-zinc-800/80">
               <div className="flex items-center justify-between text-xs font-mono">
-                <label className="text-[10px] tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 font-semibold">Max Price</label>
-                <span className="font-bold text-amber-700 dark:text-amber-300">৳{maxPrice} BDT</span>
+                <label className="text-[10px] tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 font-semibold">
+                  Price Range (BDT)
+                </label>
+                <span className="font-bold text-amber-700 dark:text-amber-300">
+                  ৳{minPrice} - ৳{maxPrice}
+                </span>
               </div>
-              <input
-                type="range"
-                min="500"
-                max="20000"
-                step="500"
-                value={maxPrice}
-                onChange={(e) => {
-                  setMaxPrice(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
-              />
+
+              {/* Quick Min / Max Number Inputs */}
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <div>
+                  <span className="text-[9px] text-zinc-500 uppercase font-bold block mb-1">Min (৳)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max={maxPrice}
+                    step="100"
+                    value={minPrice}
+                    onChange={(e) => {
+                      setMinPrice(Math.max(0, Number(e.target.value)));
+                      setPage(1);
+                    }}
+                    className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-zinc-900 dark:text-zinc-100 font-bold focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <span className="text-[9px] text-zinc-500 uppercase font-bold block mb-1">Max (৳)</span>
+                  <input
+                    type="number"
+                    min={minPrice}
+                    max="50000"
+                    step="500"
+                    value={maxPrice}
+                    onChange={(e) => {
+                      setMaxPrice(Math.max(minPrice, Number(e.target.value)));
+                      setPage(1);
+                    }}
+                    className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-zinc-900 dark:text-zinc-100 font-bold focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Max Price Range Slider */}
+              <div className="space-y-1">
+                <input
+                  type="range"
+                  min="0"
+                  max="30000"
+                  step="500"
+                  value={maxPrice}
+                  onChange={(e) => {
+                    setMaxPrice(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="w-full accent-amber-500 cursor-pointer"
+                />
+              </div>
             </div>
 
             {/* In Stock & Featured Toggles */}

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer } from "react";
+import { useToast } from "../../../context/ToastContext";
 
 const CartContext = createContext();
 
@@ -18,11 +19,12 @@ function save(state) {
 function cartReducer(state, action) {
     switch (action.type) {
         case "ADD": {
-            const item = action.payload; // {id, name, price, imageUrl}
+            const item = action.payload; // {id, name, price, imageUrl, qty}
+            const addQty = item.qty && Number(item.qty) > 0 ? Number(item.qty) : 1;
             const idx = state.items.findIndex((x) => x.id === item.id);
             const items = [...state.items];
-            if (idx >= 0) items[idx] = { ...items[idx], qty: items[idx].qty + 1 };
-            else items.push({ ...item, qty: 1 });
+            if (idx >= 0) items[idx] = { ...items[idx], qty: items[idx].qty + addQty };
+            else items.push({ ...item, qty: addQty });
             return { items };
         }
         case "INC": {
@@ -48,25 +50,43 @@ function cartReducer(state, action) {
 
 export function CartProvider({ children }) {
     const [state, dispatch] = useReducer(cartReducer, undefined, load);
+    const { addToast } = useToast();
 
     useEffect(() => save(state), [state]);
 
     const value = useMemo(() => {
         const totalCount = state.items.reduce((s, x) => s + x.qty, 0);
         const subtotal = state.items.reduce((s, x) => s + x.qty * Number(x.price || 0), 0);
+        
+        const handleAdd = (item) => {
+            dispatch({ type: "ADD", payload: item });
+            if (item && item.name) {
+                addToast({
+                    title: "ADDED TO CART",
+                    message: `Added "${item.name.slice(0, 30)}..." to cart`,
+                    image: item.imageUrl || item.image_url,
+                    type: "cart",
+                    actionLabel: "View Checkout",
+                    onAction: () => {
+                        window.location.href = "/checkout";
+                    },
+                });
+            }
+        };
+
         return {
             items: state.items,
             totalCount,
             subtotal,
-            add: (item) => dispatch({ type: "ADD", payload: item }),
-            addItem: (item) => dispatch({ type: "ADD", payload: item }),
+            add: handleAdd,
+            addItem: handleAdd,
             inc: (id) => dispatch({ type: "INC", id }),
             dec: (id) => dispatch({ type: "DEC", id }),
             remove: (id) => dispatch({ type: "REMOVE", id }),
             clear: () => dispatch({ type: "CLEAR" }),
             clearCart: () => dispatch({ type: "CLEAR" }),
         };
-    }, [state]);
+    }, [state, addToast]);
 
     return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
