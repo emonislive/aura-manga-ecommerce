@@ -15,6 +15,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
+import InstallPrompt from "./views/components/GlobalComponent/InstallPrompt";
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
           <WishlistProvider>
             <CartProvider>
               <BrowserRouter>
+                <InstallPrompt />
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/login" element={<LoginPage />} />
