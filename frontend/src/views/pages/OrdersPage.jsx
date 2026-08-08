@@ -358,7 +358,7 @@ export default function OrdersPage() {
       {/* DELIVERED ORDER ITEM REVIEW MODAL WITH DRAG & DROP PHOTO UPLOAD */}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-none max-w-lg w-full p-6 space-y-6 shadow-2xl relative">
+          <div className="bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-none max-w-lg w-full p-6 space-y-6 shadow-2xl relative max-h-[85vh] overflow-y-auto overscroll-contain">
             <button
               onClick={() => setReviewModalOpen(false)}
               className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"

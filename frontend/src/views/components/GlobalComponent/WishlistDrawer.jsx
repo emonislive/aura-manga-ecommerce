@@ -104,7 +104,7 @@ export default function WishlistDrawer() {
                 <div className="text-right">
                   <button
                     onClick={() => removeFromWishlist(item.id || item.product_id)}
-                    className="p-1.5 opacity-50 hover:opacity-100 hover:text-red-500 transition"
+                    className="p-2.5 opacity-50 hover:opacity-100 hover:text-red-500 transition"
                     title="Remove from wishlist"
                   >
                     <Trash2 className="w-4 h-4" />

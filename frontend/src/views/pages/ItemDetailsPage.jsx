@@ -54,25 +54,35 @@ export default function ItemDetailsPage() {
 
   const fetchReviews = async () => {
     setReviewsLoading(true);
-    const revs = await api.getProductReviews(productId);
-    setReviewsData(revs || { average_rating: 4.9, reviews_count: 0, reviews: [] });
-    setReviewsLoading(false);
+    try {
+      const revs = await api.getProductReviews(productId);
+      setReviewsData(revs || { average_rating: 4.9, reviews_count: 0, reviews: [] });
+    } catch {
+      setReviewsData({ average_rating: 0, reviews_count: 0, reviews: [] });
+    } finally {
+      setReviewsLoading(false);
+    }
   };
 
   useEffect(() => {
     const fetchItem = async () => {
       setLoading(true);
-      const data = await api.getProductById(productId);
-      setProduct(data);
-      if (data && data.colors_json) {
-        try {
-          const colors = typeof data.colors_json === "string" ? JSON.parse(data.colors_json) : data.colors_json;
-          if (colors.length > 0) setSelectedColor(colors[0]);
-        } catch {
-          // ignore
+      try {
+        const data = await api.getProductById(productId);
+        setProduct(data);
+        if (data && data.colors_json) {
+          try {
+            const colors = typeof data.colors_json === "string" ? JSON.parse(data.colors_json) : data.colors_json;
+            if (colors.length > 0) setSelectedColor(colors[0]);
+          } catch {
+            // ignore
+          }
         }
+      } catch {
+        setProduct(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchItem();
     fetchReviews();
@@ -85,6 +95,12 @@ export default function ItemDetailsPage() {
     } catch {
       return fallback;
     }
+  };
+
+  const FALLBACK_IMG = "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800";
+
+  const handleImgError = (e) => {
+    if (e.target.src !== FALLBACK_IMG) e.target.src = FALLBACK_IMG;
   };
 
   if (loading) {
@@ -109,7 +125,7 @@ export default function ItemDetailsPage() {
     );
   }
 
-  const images = parseJsonSafe(product.images_json, [product.image_url || "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800"]);
+  const images = parseJsonSafe(product.images_json, [product.image_url || FALLBACK_IMG]);
   const colors = parseJsonSafe(product.colors_json, []);
   const dimensions = parseJsonSafe(product.dimensions_json, null);
   const dimensionEntries = dimensions && typeof dimensions === "object" ? Object.entries(dimensions) : [];
@@ -179,7 +195,8 @@ export default function ItemDetailsPage() {
       setReviewRating(5);
       await fetchReviews();
     } catch (err) {
-      setReviewError(err.message || "Failed to submit review. Please log in first.");
+      const msg = err.message || "Failed to submit review.";
+      setReviewError(msg.toLowerCase().includes("log in") || msg.toLowerCase().includes("sign in") ? "Please log in first to submit a review." : msg);
     } finally {
       setSubmittingReview(false);
     }
@@ -208,6 +225,7 @@ export default function ItemDetailsPage() {
             <div className="relative rounded-none overflow-hidden bg-stone-200 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800/80 shadow-2xl group">
               <img
                 src={images[activeImageIndex] || product.image_url}
+                onError={handleImgError}
                 alt={`${product.name} View ${activeImageIndex + 1}`}
                 className="w-full h-[320px] sm:h-[450px] lg:h-[520px] object-cover transition-all duration-500"
               />
@@ -217,6 +235,7 @@ export default function ItemDetailsPage() {
                 <>
                   <button
                     onClick={handlePrevImage}
+                    aria-label="Previous photo"
                     className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-stone-900/80 dark:bg-zinc-950/80 border border-zinc-700 dark:border-zinc-800 text-zinc-100 hover:text-amber-400 rounded-none backdrop-blur-md transition shadow-lg opacity-90 group-hover:opacity-100"
                     title="Previous photo"
                   >
@@ -224,6 +243,7 @@ export default function ItemDetailsPage() {
                   </button>
                   <button
                     onClick={handleNextImage}
+                    aria-label="Next photo"
                     className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-stone-900/80 dark:bg-zinc-950/80 border border-zinc-700 dark:border-zinc-800 text-zinc-100 hover:text-amber-400 rounded-none backdrop-blur-md transition shadow-lg opacity-90 group-hover:opacity-100"
                     title="Next photo"
                   >
@@ -244,13 +264,14 @@ export default function ItemDetailsPage() {
                   <button
                     key={idx}
                     onClick={() => setActiveImageIndex(idx)}
+                    aria-label={`View thumbnail ${idx + 1}`}
                     className={`relative w-24 h-24 shrink-0 rounded-none border-2 overflow-hidden transition-all ${
                       activeImageIndex === idx
                         ? "border-amber-600 dark:border-amber-400 ring-2 ring-amber-500/20 scale-105 shadow-md"
                         : "border-stone-300 dark:border-zinc-800 opacity-60 hover:opacity-100"
                     }`}
                   >
-                    <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                    <img src={imgUrl} onError={handleImgError} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -296,6 +317,8 @@ export default function ItemDetailsPage() {
                       onClick={() => setSelectedColor(c)}
                       style={{ backgroundColor: c.hex }}
                       title={c.name}
+                      aria-label={`Select ${c.name} edition`}
+                      aria-pressed={selectedColor?.name === c.name}
                       className={`w-9 h-9 rounded-none border-2 transition-all ${
                         selectedColor?.name === c.name
                           ? "scale-125 border-zinc-900 dark:border-zinc-100 ring-4 ring-zinc-500/20 shadow-xl"
@@ -350,11 +373,15 @@ export default function ItemDetailsPage() {
             <div className="pt-6 border-t border-stone-200 dark:border-zinc-800/80 space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-3 bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2.5">
-                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold px-1.5">
+                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Decrease quantity" className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold w-9 h-9 flex items-center justify-center rounded-lg">
                     -
                   </button>
                   <span className="text-xs font-mono font-bold w-5 text-center">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold px-1.5">
+                  <button
+                    onClick={() => setQuantity((q) => Math.min(product.stock_quantity ?? q + 1, q + 1))}
+                    aria-label="Increase quantity"
+                    className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold w-9 h-9 flex items-center justify-center rounded-lg"
+                  >
                     +
                   </button>
                 </div>
@@ -368,6 +395,7 @@ export default function ItemDetailsPage() {
                       price: product.price,
                       imageUrl: product.image_url,
                       qty: quantity,
+                      selectedColor: selectedColor?.name || null,
                     })
                   }
                   className="flex-1 py-3 px-4 bg-stone-200 dark:bg-zinc-800 hover:bg-stone-300 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 cursor-pointer min-w-[130px]"
@@ -385,6 +413,7 @@ export default function ItemDetailsPage() {
                       price: product.price,
                       imageUrl: product.image_url,
                       qty: quantity,
+                      selectedColor: selectedColor?.name || null,
                     });
                     navigate("/payment");
                   }}
@@ -476,10 +505,11 @@ export default function ItemDetailsPage() {
                     const percentage = Math.round((count / total) * 100);
 
                     return (
-                      <div
+                      <button
                         key={starNum}
                         onClick={() => setStarFilter(starFilter === String(starNum) ? "all" : String(starNum))}
-                        className="flex items-center gap-3 cursor-pointer group"
+                        aria-label={`Filter reviews by ${starNum} star`}
+                        className="flex items-center gap-3 cursor-pointer group w-full text-left"
                       >
                         <span className="w-12 text-zinc-700 dark:text-zinc-300 font-bold group-hover:text-amber-500 transition">
                           {starNum} Star
@@ -497,7 +527,7 @@ export default function ItemDetailsPage() {
                         <span className="w-14 text-right text-zinc-500">
                           {count} ({percentage}%)
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -640,9 +670,10 @@ export default function ItemDetailsPage() {
       {/* WRITE A REVIEW MODAL WITH DRAG & DROP AND DIRECTORY SELECT FILE UPLOAD */}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-none max-w-lg w-full p-6 space-y-6 shadow-2xl relative">
+          <div className="bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-none max-w-lg w-full p-6 space-y-6 shadow-2xl relative max-h-[85vh] overflow-y-auto overscroll-contain">
             <button
               onClick={() => setReviewModalOpen(false)}
+              aria-label="Close review modal"
               className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
             >
               <X className="w-5 h-5" />
@@ -664,6 +695,7 @@ export default function ItemDetailsPage() {
                       key={star}
                       type="button"
                       onClick={() => setReviewRating(star)}
+                      aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
                       className="p-1 text-2xl transition hover:scale-125 focus:outline-none"
                     >
                       <Star className={`w-7 h-7 ${star <= reviewRating ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-zinc-700"}`} />

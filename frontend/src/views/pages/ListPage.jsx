@@ -28,17 +28,43 @@ export default function ListPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
+  // Compact page list: always show first/last + current window with ellipsis separators
+  const pageList = () => {
+    const total = totalPages;
+    const curr = page;
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    if (total <= 7) return range(1, total);
+    if (curr <= 3) return [...range(1, 4), "…", total];
+    if (curr >= total - 2) return [1, "…", ...range(total - 3, total)];
+    return [1, "…", ...range(curr - 1, curr + 1), "…", total];
+  };
+
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const { add } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
+
+  const FALLBACK_IMG = "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800";
+  const handleImgError = (e) => {
+    if (e.target.src !== FALLBACK_IMG) e.target.src = FALLBACK_IMG;
+  };
+
+  // Debounced search to avoid an API call on every keystroke
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery), 400);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
   useEffect(() => {
     const fetchCatalog = async () => {
       setLoading(true);
+      setFetchError(false);
       try {
         const res = await api.getProducts({
           category: selectedCat,
-          search: searchQuery,
+          search: debouncedSearch,
           sort_by: sortBy,
           min_price: minPrice,
           max_price: maxPrice,
@@ -60,6 +86,7 @@ export default function ListPage() {
         }
       } catch (e) {
         console.error("Failed to fetch products on ListPage", e);
+        setFetchError(true);
         setProducts([]);
         setTotalItems(0);
         setTotalPages(1);
@@ -68,7 +95,7 @@ export default function ListPage() {
       }
     };
     fetchCatalog();
-  }, [selectedCat, searchQuery, sortBy, minPrice, maxPrice, inStockOnly, featuredOnly, page, pageSize]);
+  }, [selectedCat, debouncedSearch, sortBy, minPrice, maxPrice, inStockOnly, featuredOnly, page, pageSize, retryCount]);
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -106,6 +133,8 @@ export default function ListPage() {
             {/* Mobile Filter Toggle Button */}
             <button
               onClick={() => setMobileFilterOpen((prev) => !prev)}
+              aria-expanded={mobileFilterOpen}
+              aria-controls="catalog-filters"
               className="lg:hidden flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 rounded-full px-4 py-2 text-xs font-mono font-bold"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -146,7 +175,7 @@ export default function ListPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
           {/* Left Sidebar (3 Columns - Responsive & Collapsible on Mobile) */}
-          <div className={`lg:col-span-3 space-y-8 bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl lg:sticky lg:top-28 shadow-xl ${mobileFilterOpen ? "block" : "hidden lg:block"}`}>
+          <div className={`lg:col-span-3 space-y-8 bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl lg:sticky lg:top-28 shadow-xl ${mobileFilterOpen ? "block" : "hidden lg:block"}`} id="catalog-filters">
             <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800/80 pb-4">
               <h3 className="font-mono text-xs uppercase tracking-[0.2em] font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-2">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" /> Product Filters
@@ -308,6 +337,17 @@ export default function ListPage() {
                 <RefreshCw className="w-5 h-5 animate-spin" />
                 LOADING CATALOGUE INDEX...
               </div>
+            ) : fetchError ? (
+              <div className="text-center py-20 bg-stone-100 dark:bg-zinc-900/40 border border-stone-300 dark:border-zinc-800/80 rounded-3xl space-y-4">
+                <RefreshCw className="w-8 h-8 text-red-500 dark:text-red-400 mx-auto" />
+                <p className="text-zinc-600 dark:text-zinc-400 text-xs font-mono">Failed to load the catalog. Please check your connection and try again.</p>
+                <button
+                  onClick={() => setRetryCount((c) => c + 1)}
+                  className="px-6 py-2 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full"
+                >
+                  Retry
+                </button>
+              </div>
             ) : products.length === 0 ? (
               <div className="text-center py-20 bg-stone-100 dark:bg-zinc-900/40 border border-stone-300 dark:border-zinc-800/80 rounded-3xl space-y-4">
                 <Filter className="w-8 h-8 text-zinc-400 dark:text-zinc-600 mx-auto" />
@@ -326,13 +366,23 @@ export default function ListPage() {
                   return (
                     <div
                       key={item.id}
+                      role="link"
+                      tabIndex={0}
                       onClick={() => navigate(`/item/${item.id}`)}
-                      className="group relative rounded-none bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 overflow-hidden transition-all duration-500 hover:border-stone-400 dark:hover:border-zinc-700 shadow-xl flex flex-col justify-between h-full cursor-pointer"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          navigate(`/item/${item.id}`);
+                        }
+                      }}
+                      aria-label={`View details for ${item.name}`}
+                      className="group relative rounded-none bg-stone-100 dark:bg-zinc-900/60 border border-stone-300 dark:border-zinc-800/80 overflow-hidden transition-all duration-500 hover:border-stone-400 dark:hover:border-zinc-700 shadow-xl flex flex-col justify-between h-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                     >
                       {/* Full-Width Flush Image Frame */}
                       <div className="relative w-full h-72 bg-stone-200 dark:bg-zinc-950 shrink-0 overflow-hidden">
                         <img
                           src={item.image_url}
+                          onError={handleImgError}
                           alt={item.name}
                           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
@@ -342,6 +392,7 @@ export default function ListPage() {
                             e.stopPropagation();
                             toggleWishlist(item);
                           }}
+                          aria-label={isSaved ? `Remove ${item.name} from wishlist` : `Add ${item.name} to wishlist`}
                           className={`absolute top-3 right-3 p-2.5 rounded-full border backdrop-blur-md transition-all ${
                             isSaved
                               ? "bg-red-500/20 border-red-500/50 text-red-500"
@@ -427,28 +478,36 @@ export default function ListPage() {
                 <button
                   disabled={page === 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Go to previous page"
                   className="p-2.5 rounded-xl border border-stone-300 dark:border-zinc-800 hover:border-stone-400 dark:hover:border-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed transition"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
-                  <button
-                    key={pNum}
-                    onClick={() => setPage(pNum)}
-                    className={`w-9 h-9 rounded-xl font-bold transition ${
-                      page === pNum
-                        ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
-                        : "bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
-                    }`}
-                  >
-                    {pNum}
-                  </button>
-                ))}
+                {pageList().map((pNum, idx) =>
+                  pNum === "…" ? (
+                    <span key={`ellipsis-${idx}`} className="px-1 text-zinc-400 dark:text-zinc-600 select-none">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={pNum}
+                      onClick={() => setPage(pNum)}
+                      className={`w-9 h-9 rounded-xl font-bold transition ${
+                        page === pNum
+                          ? "bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 shadow-lg"
+                          : "bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                      }`}
+                    >
+                      {pNum}
+                    </button>
+                  )
+                )}
 
                 <button
                   disabled={page === totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Go to next page"
                   className="p-2.5 rounded-xl border border-stone-300 dark:border-zinc-800 hover:border-stone-400 dark:hover:border-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed transition"
                 >
                   <ChevronRight className="w-4 h-4" />

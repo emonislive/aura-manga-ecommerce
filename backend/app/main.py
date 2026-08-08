@@ -8,7 +8,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.core.config import settings
 from app.db.session import engine, Base
-from app.api.v1 import auth, products, orders, wishlist, coupons
+from app.api.v1 import auth, products, orders, wishlist, coupons, contact
 
 Base.metadata.create_all(bind=engine)
 
@@ -53,6 +53,7 @@ app.include_router(products.router, prefix=settings.API_V1_STR)
 app.include_router(orders.router, prefix=settings.API_V1_STR)
 app.include_router(wishlist.router, prefix=settings.API_V1_STR)
 app.include_router(coupons.router, prefix=settings.API_V1_STR)
+app.include_router(contact.router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def root():

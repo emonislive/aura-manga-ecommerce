@@ -4,23 +4,19 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
 
-// ---- Force LIGHT mode before React mounts ----
-const html = document.documentElement
-html.classList.remove('dark')
-html.setAttribute('data-theme', 'light')
-try { localStorage.removeItem('theme') } catch { /* ignore */ }
-
-// Keep it light even if the OS theme changes
-if (!window.__keepLightBound) {
-  const mq = window.matchMedia('(prefers-color-scheme: dark)')
-  const keepLight = () => {
-    html.classList.remove('dark')
-    html.setAttribute('data-theme', 'light')
+// ---- Apply saved theme before React mounts to avoid flash of wrong theme ----
+try {
+  const saved = localStorage.getItem('aura_theme') || 'dark'
+  const root = document.documentElement
+  if (saved === 'dark') {
+    root.classList.add('dark')
+    root.setAttribute('data-theme', 'dark')
+  } else {
+    root.classList.remove('dark')
+    root.setAttribute('data-theme', 'light')
   }
-  mq.addEventListener?.('change', keepLight)
-  window.__keepLightBound = true
-}
-// ---------------------------------------------
+} catch { /* ignore */ }
+// -------------------------------------------------------------------------
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

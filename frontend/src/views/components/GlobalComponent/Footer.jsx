@@ -1,8 +1,22 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+import { useToast } from "../../../context/ToastContext";
 
 export default function Footer() {
+  const [email, setEmail] = useState("");
+  const { addToast } = useToast();
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      addToast({ title: "INVALID EMAIL", message: "Please enter a valid email address to subscribe.", type: "error" });
+      return;
+    }
+    setEmail("");
+    addToast({ title: "SUBSCRIBED", message: "You're on the list! Watch your inbox for new arrivals & promos." });
+  };
+
   return (
     <footer className="w-full bg-stone-100 dark:bg-zinc-950 border-t border-stone-200 dark:border-zinc-900 text-zinc-600 dark:text-zinc-400 py-16 font-sans transition-colors duration-500">
       <div className="max-w-[1450px] mx-auto px-4 sm:px-6 space-y-16">
@@ -42,16 +56,23 @@ export default function Footer() {
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Subscribe to get notified about new Manga volume arrivals, box set restocks, and exclusive promo codes.
             </p>
-            <div className="flex items-center bg-stone-200 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-full p-1">
+            <form onSubmit={handleSubscribe} className="flex items-center bg-stone-200 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-full p-1">
               <input
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="otaku@domain.com"
+                aria-label="Email address for newsletter"
                 className="bg-transparent px-4 py-2 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 focus:outline-none w-full"
               />
-              <button className="w-8 h-8 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 flex items-center justify-center hover:bg-zinc-800 dark:hover:bg-zinc-200 transition shrink-0">
+              <button
+                type="submit"
+                aria-label="Subscribe to newsletter"
+                className="w-8 h-8 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 flex items-center justify-center hover:bg-zinc-800 dark:hover:bg-zinc-200 transition shrink-0"
+              >
                 <ArrowRight className="w-4 h-4" />
               </button>
-            </div>
+            </form>
           </div>
 
         </div>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
@@ -8,6 +8,7 @@ import { Trash2, ArrowRight, Truck, ShoppingBag, Plus, Minus, ArrowLeft, ShieldC
 export default function CheckoutPage() {
     const { items, subtotal, inc, dec, remove, clearCart } = useCart();
     const navigate = useNavigate();
+    const [confirmClear, setConfirmClear] = useState(false);
 
     const FREE_SHIP_THRESHOLD = 5000;
     const progress = Math.min(100, Math.round((subtotal / FREE_SHIP_THRESHOLD) * 100));
@@ -102,12 +103,12 @@ export default function CheckoutPage() {
                                     {/* Quantity Controls & Remove Button */}
                                     <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-stone-200 dark:border-zinc-800">
                                         <div className="flex items-center gap-3 bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-1.5">
-                                            <button onClick={() => dec(x.id)} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold px-1">
-                                                <Minus className="w-3 h-3" />
+                                            <button onClick={() => dec(x.id, x.selectedColor)} aria-label={`Decrease quantity of ${x.name}`} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold w-9 h-9 flex items-center justify-center rounded-lg">
+                                                <Minus className="w-4 h-4" />
                                             </button>
                                             <span className="font-bold w-5 text-center">{x.qty}</span>
-                                            <button onClick={() => inc(x.id)} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold px-1">
-                                                <Plus className="w-3 h-3" />
+                                            <button onClick={() => inc(x.id, x.selectedColor)} aria-label={`Increase quantity of ${x.name}`} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 font-bold w-9 h-9 flex items-center justify-center rounded-lg">
+                                                <Plus className="w-4 h-4" />
                                             </button>
                                         </div>
 
@@ -116,8 +117,9 @@ export default function CheckoutPage() {
                                         </span>
 
                                         <button
-                                            onClick={() => remove(x.id)}
+                                            onClick={() => remove(x.id, x.selectedColor)}
                                             className="p-2 text-zinc-400 hover:text-red-500 transition"
+                                            aria-label={`Remove ${x.name} from bag`}
                                             title="Remove Item"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -126,18 +128,36 @@ export default function CheckoutPage() {
                                 </div>
                             ))}
 
-                            <div className="pt-2 flex justify-between items-center text-xs font-mono">
-                                <button
-                                    onClick={clearCart}
-                                    className="text-red-500 font-bold hover:underline uppercase"
-                                >
-                                    Clear Shopping Bag
-                                </button>
+                            <div className="pt-2 flex items-center gap-3 text-xs font-mono">
+                                {confirmClear ? (
+                                    <>
+                                        <span className="text-zinc-500 dark:text-zinc-400">Clear all items?</span>
+                                        <button
+                                            onClick={() => { clearCart(); setConfirmClear(false); }}
+                                            className="text-red-500 font-bold hover:underline uppercase"
+                                        >
+                                            Yes, Clear
+                                        </button>
+                                        <button
+                                            onClick={() => setConfirmClear(false)}
+                                            className="text-zinc-500 dark:text-zinc-400 font-bold hover:underline uppercase"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        onClick={() => setConfirmClear(true)}
+                                        className="text-red-500 font-bold hover:underline uppercase"
+                                    >
+                                        Clear Shopping Bag
+                                    </button>
+                                )}
                             </div>
                         </section>
 
                         {/* Order Summary Side Panel (4 Columns) */}
-                        <aside className="lg:col-span-4 sticky top-28 space-y-6">
+                        <aside className="lg:col-span-4 lg:sticky lg:top-28 space-y-6">
                             <div className="rounded-none border border-stone-300 dark:border-zinc-800/80 bg-stone-100 dark:bg-zinc-900/70 p-6 backdrop-blur-xl space-y-6 shadow-xl font-mono text-xs">
                                 <h2 className="text-lg font-serif font-bold text-zinc-900 dark:text-zinc-100 border-b border-stone-200 dark:border-zinc-800/80 pb-4">
                                     Summary Order
@@ -162,7 +182,7 @@ export default function CheckoutPage() {
                                     onClick={() => navigate("/payment")}
                                     className="w-full py-4 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-[0.2em] rounded-xl shadow-2xl transition flex items-center justify-center gap-2 cursor-pointer"
                                 >
-                                    Proceed to Checkout
+                                    Proceed to Delivery
                                     <ArrowRight className="w-4 h-4" />
                                 </button>
 

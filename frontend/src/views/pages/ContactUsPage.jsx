@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
-import { Mail, MapPin, Phone, Send, CheckCircle2 } from "lucide-react";
+import { api } from "../../services/api";
+import { Mail, MapPin, Phone, Send, CheckCircle2, AlertTriangle } from "lucide-react";
 
 export default function ContactUsPage() {
   const [formData, setFormData] = useState({
@@ -12,21 +13,29 @@ export default function ContactUsPage() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(null);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (submitError) setSubmitError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitSuccess(false);
+    setSubmitError("");
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await api.submitContactMessage(formData);
       setSubmitSuccess(true);
       setFormData({ name: "", email: "", subject: "", message: "" });
-    }, 1000);
+    } catch (err) {
+      setSubmitError(err.message || "Failed to send message. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -66,7 +75,9 @@ export default function ContactUsPage() {
                   <Mail className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">EMAIL ENQUIRIES</span>
-                    <p className="text-zinc-900 dark:text-zinc-200">support@auramanga.com</p>
+                    <a href="mailto:support@auramanga.com" className="text-zinc-900 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-amber-300 transition-colors">
+                      support@auramanga.com
+                    </a>
                   </div>
                 </div>
 
@@ -74,7 +85,9 @@ export default function ContactUsPage() {
                   <Phone className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] uppercase tracking-wider text-zinc-500 block font-semibold">TELEPHONE & WHATSAPP</span>
-                    <p className="text-zinc-900 dark:text-zinc-200">+880 1783-920192</p>
+                    <a href="tel:+8801783920192" className="text-zinc-900 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-amber-300 transition-colors">
+                      +880 1783-920192
+                    </a>
                   </div>
                 </div>
               </div>
@@ -95,6 +108,13 @@ export default function ContactUsPage() {
               <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-mono flex items-center gap-3">
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 Thank you! Your message has been received. Our support team will reply shortly.
+              </div>
+            )}
+
+            {submitError && (
+              <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 text-xs font-mono flex items-center gap-3">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                {submitError}
               </div>
             )}
 

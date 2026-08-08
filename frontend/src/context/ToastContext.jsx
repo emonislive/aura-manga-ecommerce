@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
-import { ShoppingBag, Heart, X, CheckCircle, ArrowRight } from "lucide-react";
+import { ShoppingBag, Heart, X, CheckCircle, AlertTriangle, ArrowRight } from "lucide-react";
 
 const ToastContext = createContext();
 
@@ -30,7 +30,11 @@ export const ToastProvider = ({ children }) => {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="pointer-events-auto bg-zinc-900/95 dark:bg-zinc-900/95 text-zinc-100 border border-amber-500/40 rounded-2xl p-4 shadow-2xl backdrop-blur-xl flex items-center gap-3 transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
+            className={`pointer-events-auto text-zinc-100 border rounded-2xl p-4 shadow-2xl backdrop-blur-xl flex items-center gap-3 transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 ${
+              toast.type === "error"
+                ? "bg-red-950/95 dark:bg-red-950/95 border-red-500/50"
+                : "bg-zinc-900/95 dark:bg-zinc-900/95 border-amber-500/40"
+            }`}
           >
             {toast.image ? (
               <img
@@ -40,9 +44,15 @@ export const ToastProvider = ({ children }) => {
                 loading="lazy"
               />
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400">
+              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                toast.type === "error"
+                  ? "bg-red-500/20 border-red-500/30 text-red-400"
+                  : "bg-amber-500/20 border-amber-500/30 text-amber-400"
+              }`}>
                 {toast.type === "wishlist" ? (
                   <Heart className="w-5 h-5 fill-red-500 text-red-500" />
+                ) : toast.type === "error" ? (
+                  <AlertTriangle className="w-5 h-5" />
                 ) : (
                   <ShoppingBag className="w-5 h-5" />
                 )}
@@ -51,8 +61,8 @@ export const ToastProvider = ({ children }) => {
 
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <p className="text-[10px] font-mono tracking-widest text-amber-400 uppercase font-bold truncate">
+                <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${toast.type === "error" ? "text-red-400" : "text-emerald-400"}`} />
+                <p className={`text-[10px] font-mono tracking-widest uppercase font-bold truncate ${toast.type === "error" ? "text-red-300" : "text-amber-400"}`}>
                   {toast.title}
                 </p>
               </div>

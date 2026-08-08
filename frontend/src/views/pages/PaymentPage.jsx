@@ -63,6 +63,9 @@ export default function PaymentPage() {
     const [phone, setPhone] = useState("");
     const [address, setAddress] = useState("");
 
+    // Inline form validation
+    const [formErrors, setFormErrors] = useState({});
+
     // Coupon Code State
     const [couponInput, setCouponInput] = useState("");
     const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discount_amount, message }
@@ -132,14 +135,23 @@ export default function PaymentPage() {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
-        if (!customerName.trim()) return alert("Please enter your name.");
-        if (!phone.trim()) return alert("Please enter your phone number.");
-        if (pickupOption === "home" && !address.trim()) return alert("Please enter full delivery address.");
-        if (items.length === 0) return alert("Your cart is empty.");
+        const errors = {};
+        if (!customerName.trim()) errors.name = "Please enter your name.";
+        if (!phone.trim()) errors.phone = "Please enter your phone number.";
+        else if (!/^01[3-9]\d{8}$/.test(phone.trim())) errors.phone = "Enter a valid 11-digit BD number (e.g. 017XXXXXXXX).";
+        if (pickupOption === "home" && !address.trim()) errors.address = "Please enter full delivery address.";
+        if (items.length === 0) errors.cart = "Your cart is empty.";
 
         if (paymentMethod !== "cod") {
-            if (!senderAccount.trim()) return alert(`Please enter your ${paymentMethod.toUpperCase()} account number.`);
-            if (!transactionId.trim()) return alert(`Please enter your ${paymentMethod.toUpperCase()} Transaction ID (Trx ID).`);
+            if (!senderAccount.trim()) errors.sender = `Please enter your ${paymentMethod.toUpperCase()} account number.`;
+            else if (!/^01[3-9]\d{8}$/.test(senderAccount.trim())) errors.sender = `Enter a valid 11-digit ${paymentMethod.toUpperCase()} sender number.`;
+            if (!transactionId.trim()) errors.transaction = `Please enter your ${paymentMethod.toUpperCase()} Transaction ID (Trx ID).`;
+        }
+
+        setFormErrors(errors);
+        if (Object.keys(errors).length > 0) {
+            addToast({ title: "CHECKOUT INCOMPLETE", message: "Please fix the highlighted fields below.", type: "error" });
+            return;
         }
 
         setIsSubmitting(true);
@@ -176,7 +188,11 @@ export default function PaymentPage() {
             navigate("/orders");
         } catch (err) {
             console.error("Order Placement Error", err);
-            alert("Failed to place order: " + (err.message || "Please check server connection"));
+            addToast({
+                title: "ORDER FAILED",
+                message: err.message || "Failed to place order. Please check server connection.",
+                type: "error",
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -243,10 +259,15 @@ export default function PaymentPage() {
                                                 required
                                                 placeholder="e.g., Tanvir Ahmed"
                                                 value={customerName}
-                                                onChange={(e) => setCustomerName(e.target.value)}
-                                                className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                                                onChange={(e) => { setCustomerName(e.target.value); if (formErrors.name) setFormErrors((p) => ({ ...p, name: "" })); }}
+                                                className={`w-full bg-stone-200 dark:bg-zinc-950 border rounded-xl pl-10 pr-4 py-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 transition-all ${
+                                                    formErrors.name
+                                                        ? "border-red-500 focus:border-red-500 focus:ring-red-500/30"
+                                                        : "border-stone-300 dark:border-zinc-800 focus:border-amber-500 focus:ring-amber-500/30"
+                                                }`}
                                             />
                                         </div>
+                                        {formErrors.name && <p className="text-red-500 text-[10px] font-bold mt-1">{formErrors.name}</p>}
                                     </div>
 
                                     <div>
@@ -259,10 +280,15 @@ export default function PaymentPage() {
                                                 required
                                                 placeholder="017XXXXXXXX"
                                                 value={phone}
-                                                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                                                className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500 font-mono"
+                                                onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "")); if (formErrors.phone) setFormErrors((p) => ({ ...p, phone: "" })); }}
+                                                className={`w-full bg-stone-200 dark:bg-zinc-950 border rounded-xl pl-10 pr-4 py-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 transition-all font-mono ${
+                                                    formErrors.phone
+                                                        ? "border-red-500 focus:border-red-500 focus:ring-red-500/30"
+                                                        : "border-stone-300 dark:border-zinc-800 focus:border-amber-500 focus:ring-amber-500/30"
+                                                }`}
                                             />
                                         </div>
+                                        {formErrors.phone && <p className="text-red-500 text-[10px] font-bold mt-1">{formErrors.phone}</p>}
                                     </div>
                                 </div>
 
@@ -359,9 +385,14 @@ export default function PaymentPage() {
                                                 rows={3}
                                                 placeholder="House/Apartment #, Road #, Area details..."
                                                 value={address}
-                                                onChange={(e) => setAddress(e.target.value)}
-                                                className="w-full bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 rounded-xl p-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500 resize-none"
+                                                onChange={(e) => { setAddress(e.target.value); if (formErrors.address) setFormErrors((p) => ({ ...p, address: "" })); }}
+                                                className={`w-full bg-stone-200 dark:bg-zinc-950 border rounded-xl p-3 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 transition-all resize-none ${
+                                                    formErrors.address
+                                                        ? "border-red-500 focus:border-red-500 focus:ring-red-500/30"
+                                                        : "border-stone-300 dark:border-zinc-800 focus:border-amber-500 focus:ring-amber-500/30"
+                                                }`}
                                             />
+                                            {formErrors.address && <p className="text-red-500 text-[10px] font-bold mt-1">{formErrors.address}</p>}
                                         </div>
                                     </div>
                                 )}
@@ -414,7 +445,7 @@ export default function PaymentPage() {
                                         <label className="block text-zinc-500 uppercase text-[10px] font-mono tracking-widest font-bold">
                                             Select Mobile Banking Gateway:
                                         </label>
-                                        <div className="grid grid-cols-3 gap-3 text-xs font-mono">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
                                             <button
                                                 type="button"
                                                 onClick={() => setPaymentMethod("bkash")}
@@ -492,9 +523,14 @@ export default function PaymentPage() {
                                                     required={paymentMethod !== "cod"}
                                                     placeholder="017XXXXXXXX"
                                                     value={senderAccount}
-                                                    onChange={(e) => setSenderAccount(e.target.value)}
-                                                    className="w-full bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 font-bold focus:outline-none focus:border-amber-500"
+                                                    onChange={(e) => { setSenderAccount(e.target.value); if (formErrors.sender) setFormErrors((p) => ({ ...p, sender: "" })); }}
+                                                    className={`w-full bg-stone-100 dark:bg-zinc-900 border rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 font-bold focus:outline-none focus:ring-2 transition-all ${
+                                                        formErrors.sender
+                                                            ? "border-red-500 focus:border-red-500 focus:ring-red-500/30"
+                                                            : "border-stone-300 dark:border-zinc-800 focus:border-amber-500 focus:ring-amber-500/30"
+                                                    }`}
                                                 />
+                                                {formErrors.sender && <p className="text-red-500 text-[10px] font-bold mt-1">{formErrors.sender}</p>}
                                             </div>
 
                                             <div>
@@ -504,9 +540,14 @@ export default function PaymentPage() {
                                                     required={paymentMethod !== "cod"}
                                                     placeholder="e.g. 9J2K8L1P"
                                                     value={transactionId}
-                                                    onChange={(e) => setTransactionId(e.target.value)}
-                                                    className="w-full bg-stone-100 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 font-bold uppercase focus:outline-none focus:border-amber-500"
+                                                    onChange={(e) => { setTransactionId(e.target.value); if (formErrors.transaction) setFormErrors((p) => ({ ...p, transaction: "" })); }}
+                                                    className={`w-full bg-stone-100 dark:bg-zinc-900 border rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 font-bold uppercase focus:outline-none focus:ring-2 transition-all ${
+                                                        formErrors.transaction
+                                                            ? "border-red-500 focus:border-red-500 focus:ring-red-500/30"
+                                                            : "border-stone-300 dark:border-zinc-800 focus:border-amber-500 focus:ring-amber-500/30"
+                                                    }`}
                                                 />
+                                                {formErrors.transaction && <p className="text-red-500 text-[10px] font-bold mt-1">{formErrors.transaction}</p>}
                                             </div>
                                         </div>
                                     </div>
@@ -515,7 +556,7 @@ export default function PaymentPage() {
                         </section>
 
                         {/* Right Order Summary & Promo Card */}
-                        <aside className="space-y-6 sticky top-28">
+                        <aside className="space-y-6 lg:sticky lg:top-28">
                             <div className="rounded-none border border-stone-300 dark:border-zinc-800/80 bg-stone-100 dark:bg-zinc-900/70 p-6 backdrop-blur-xl space-y-6 shadow-xl">
                                 <h2 className="text-lg font-serif font-bold text-zinc-900 dark:text-zinc-100 border-b border-stone-200 dark:border-zinc-800/80 pb-4">
                                     Order Summary ({items.length} Items)
