@@ -4,14 +4,19 @@ import TopNavbar from "../components/GlobalComponent/TopNavbar";
 import Footer from "../components/GlobalComponent/Footer";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { Plus, Edit3, Trash2, ShieldCheck, Package, DollarSign, Layers, CheckCircle, RefreshCw, X, UploadCloud, RotateCcw, Truck, Tag, Ticket, Star, AlertTriangle, TrendingUp, ThumbsUp, ThumbsDown, Trophy, TrendingDown, BarChart3, Search, SlidersHorizontal, Sparkles, Bell, Filter, Eye, BookOpen, HelpCircle, Percent, AlertCircle } from "lucide-react";
 
 export default function AdminDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { addToast } = useToast();
   
   // Dashboard Tabs: "catalog" | "orders" | "coupons"
   const [activeTab, setActiveTab] = useState("catalog");
+
+  // Inline delete confirmation: { type, id, name }
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   // Data State
   const [products, setProducts] = useState([]);
@@ -46,13 +51,13 @@ export default function AdminDashboard() {
   // Product Form State
   const [formData, setFormData] = useState({
     name: "",
-    category: "Chairs",
-    price: 299,
-    original_price: 399,
-    image_url: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800",
+    category: "Shonen",
+    price: 950,
+    original_price: 1150,
+    image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&q=80&w=800",
     images_json: "[]",
     description: "",
-    material: "Solid Oak Wood & Fabric",
+    material: "Standard Tankobon Paperback",
     stock_quantity: 20,
     in_stock: true,
     is_featured: false,
@@ -123,7 +128,7 @@ export default function AdminDashboard() {
   const handleAddHeroSlide = (e) => {
     e?.preventDefault();
     if (!heroForm.title || !heroForm.imageUrl) {
-      alert("Please provide slide title and image URL.");
+      addToast({ title: "INCOMPLETE SLIDE", message: "Please provide slide title and image URL.", type: "error" });
       return;
     }
     const newSlide = {
@@ -171,7 +176,7 @@ export default function AdminDashboard() {
           <ShieldCheck className="w-12 h-12 text-red-500 mx-auto stroke-[1.2]" />
           <h2 className="text-2xl font-serif">Admin Privileges Required</h2>
           <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
-            Sign in with an admin account (admin@manga.com / admin123) to access catalog, order tracking, and coupons.
+            Sign in with an admin account to access the catalog, order tracking, coupons, and analytics.
           </p>
           <Link to="/login" className="px-8 py-3 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full inline-block">
             Sign In as Admin
@@ -258,7 +263,7 @@ export default function AdminDashboard() {
         prev.map((p) => (p.id === item.id ? { ...p, is_trending: !item.is_trending } : p))
       );
     } catch (err) {
-      alert("Failed to update trending status: " + err.message);
+      addToast({ title: "UPDATE FAILED", message: "Failed to update trending status: " + err.message, type: "error" });
     }
   };
 
@@ -276,7 +281,7 @@ export default function AdminDashboard() {
         images_json: JSON.stringify(updatedList),
       }));
     } catch (e) {
-      alert("Image upload failed: " + e.message);
+      addToast({ title: "UPLOAD FAILED", message: "Image upload failed: " + e.message, type: "error" });
     } finally {
       setUploadingImages(false);
     }
@@ -292,14 +297,25 @@ export default function AdminDashboard() {
     }));
   };
 
-  const handleDeleteProduct = async (id) => {
-    if (window.confirm(`Are you sure you want to delete product #${id}?`)) {
-      try {
-        await api.deleteProduct(id);
-        setProducts((prev) => prev.filter((p) => p.id !== id));
-      } catch (e) {
-        alert(e.message || "Failed to delete product");
+  const handleDeleteProduct = (id, name) => {
+    setPendingDelete({ type: "product", id, name });
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    try {
+      if (pendingDelete.type === "product") {
+        await api.deleteProduct(pendingDelete.id);
+        setProducts((prev) => prev.filter((p) => p.id !== pendingDelete.id));
+      } else {
+        await api.deleteCoupon(pendingDelete.id);
+        setCoupons((prev) => prev.filter((c) => c.id !== pendingDelete.id));
       }
+      addToast({ title: "DELETED", message: `${pendingDelete.name || pendingDelete.type} removed successfully.` });
+    } catch (e) {
+      addToast({ title: "DELETE FAILED", message: e.message || "Failed to delete", type: "error" });
+    } finally {
+      setPendingDelete(null);
     }
   };
 
@@ -340,7 +356,7 @@ export default function AdminDashboard() {
       }
       setModalOpen(false);
     } catch (e) {
-      alert(e.message || "Save product failed");
+      addToast({ title: "SAVE FAILED", message: e.message || "Save product failed", type: "error" });
     }
   };
 
@@ -360,19 +376,12 @@ export default function AdminDashboard() {
         expiration_date: "2030-12-31",
       });
     } catch (e) {
-      alert(e.message || "Failed to create coupon");
+      addToast({ title: "CREATE FAILED", message: e.message || "Failed to create coupon", type: "error" });
     }
   };
 
-  const handleDeleteCoupon = async (id) => {
-    if (window.confirm("Delete this coupon code?")) {
-      try {
-        await api.deleteCoupon(id);
-        setCoupons((prev) => prev.filter((c) => c.id !== id));
-      } catch (e) {
-        alert("Failed to delete coupon");
-      }
-    }
+  const handleDeleteCoupon = (id, code) => {
+    setPendingDelete({ type: "coupon", id, name: code });
   };
 
   // --- Order Handlers ---
@@ -381,7 +390,7 @@ export default function AdminDashboard() {
       const updated = await api.updateOrderStatus(orderId, newStatus);
       setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
     } catch (e) {
-      alert("Failed to update order status: " + e.message);
+      addToast({ title: "STATUS FAILED", message: "Failed to update order status: " + e.message, type: "error" });
     }
   };
 
@@ -636,12 +645,17 @@ export default function AdminDashboard() {
 
             const totalStockInInventory = products.reduce((sum, p) => sum + Number(p.stock_quantity || 20), 0);
 
-            const monthOptions = [
-              { value: "2026-08", label: "August 2026" },
-              { value: "2026-07", label: "July 2026" },
-              { value: "2026-06", label: "June 2026" },
-              { value: "2026-05", label: "May 2026" },
-            ];
+            const monthOptions = (() => {
+              const options = [];
+              const now = new Date();
+              for (let i = 0; i < 6; i++) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                const label = d.toLocaleString("en-US", { month: "long", year: "numeric" });
+                options.push({ value, label });
+              }
+              return options;
+            })();
 
             return (
               <div className="bg-stone-100 dark:bg-zinc-900/80 border border-stone-300 dark:border-zinc-800/80 rounded-3xl p-6 space-y-4 backdrop-blur-xl shadow-xl font-mono text-xs">
@@ -714,7 +728,7 @@ export default function AdminDashboard() {
               return (
                 <>
                   <div className="flex items-center justify-between">
-                    <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Furniture Products Index</h3>
+                    <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">Manga Catalog Index</h3>
                     <span className="text-xs font-mono text-zinc-500 font-bold">
                       Showing {filteredList.length > 0 ? (adminCatalogPage - 1) * adminPageSize + 1 : 0}–{Math.min(adminCatalogPage * adminPageSize, filteredList.length)} of {filteredList.length} Products
                     </span>
@@ -774,10 +788,10 @@ export default function AdminDashboard() {
                                   </span>
                                 </td>
                                 <td className="py-3 px-2 text-right space-x-2">
-                                  <button onClick={() => handleOpenEditModal(item)} className="p-2 bg-stone-200 dark:bg-zinc-800 hover:bg-stone-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-lg transition">
+                                  <button onClick={() => handleOpenEditModal(item)} aria-label={`Edit product ${item.name}`} className="p-2.5 bg-stone-200 dark:bg-zinc-800 hover:bg-stone-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-lg transition">
                                     <Edit3 className="w-3.5 h-3.5" />
                                   </button>
-                                  <button onClick={() => handleDeleteProduct(item.id)} className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition">
+                                  <button onClick={() => handleDeleteProduct(item.id, item.name)} aria-label={`Delete product ${item.name}`} className="p-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition">
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                 </td>
@@ -1024,8 +1038,9 @@ export default function AdminDashboard() {
                         </td>
                         <td className="py-3 px-2 text-right">
                           <button
-                            onClick={() => handleDeleteCoupon(cpn.id)}
-                            className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition"
+                            onClick={() => handleDeleteCoupon(cpn.id, cpn.code)}
+                            aria-label={`Delete coupon ${cpn.code}`}
+                            className="p-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg transition"
                             title="Delete Coupon"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2153,6 +2168,52 @@ export default function AdminDashboard() {
                 <button type="submit" className="px-8 py-3 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold uppercase">Generate Coupon</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Inline Delete Confirmation Dialog */}
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-confirm-title"
+        >
+          <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-800 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-500 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 id="delete-confirm-title" className="text-sm font-serif font-bold text-zinc-900 dark:text-zinc-100">
+                  Confirm Delete
+                </h3>
+                <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs font-mono text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              Are you sure you want to delete{" "}
+              <strong className="text-red-500 break-all">{pendingDelete.name || `#${pendingDelete.id}`}</strong>?
+            </p>
+
+            <div className="pt-2 flex justify-end gap-3 border-t border-stone-200 dark:border-zinc-800">
+              <button
+                onClick={() => setPendingDelete(null)}
+                className="px-6 py-2.5 rounded-full border border-stone-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-bold uppercase tracking-wider hover:bg-stone-200 dark:hover:bg-zinc-800 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="px-6 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-bold uppercase tracking-wider transition shadow-lg"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}

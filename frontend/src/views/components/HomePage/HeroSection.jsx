@@ -33,6 +33,13 @@ export default function HeroSection() {
   const [slides, setSlides] = useState(DEFAULT_SLIDES);
   const [currentIndex, setCurrentIndex] = useState(0);
 
+  const FALLBACK_IMG = "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=900";
+
+  // Fall back to a placeholder if a saved admin slide image fails to load
+  const handleImgError = (e) => {
+    if (e.target.src !== FALLBACK_IMG) e.target.src = FALLBACK_IMG;
+  };
+
   // Load custom admin hero slides from localStorage if present
   useEffect(() => {
     try {
@@ -110,18 +117,18 @@ export default function HeroSection() {
             </div>
 
             {/* Quick Metrics Line */}
-            <div className="pt-10 grid grid-cols-3 gap-6 border-t border-stone-200 dark:border-zinc-900 max-w-lg">
+            <div className="pt-10 grid grid-cols-3 gap-4 sm:gap-6 border-t border-stone-200 dark:border-zinc-900 max-w-lg">
               <div>
-                <p className="text-2xl font-serif text-zinc-900 dark:text-zinc-100">100%</p>
-                <p className="text-[10px] tracking-[0.2em] uppercase text-zinc-500 font-medium">Official Print</p>
+                <p className="text-lg sm:text-2xl font-serif text-zinc-900 dark:text-zinc-100">100%</p>
+                <p className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-zinc-500 font-medium">Official Print</p>
               </div>
               <div>
-                <p className="text-2xl font-serif text-amber-700 dark:text-amber-300">EXPRESS</p>
-                <p className="text-[10px] tracking-[0.2em] uppercase text-zinc-500 font-medium">Inside & Outside Dhaka</p>
+                <p className="text-lg sm:text-2xl font-serif text-amber-700 dark:text-amber-300">EXPRESS</p>
+                <p className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-zinc-500 font-medium">Inside & Outside Dhaka</p>
               </div>
               <div>
-                <p className="text-2xl font-serif text-zinc-900 dark:text-zinc-100">SAFE</p>
-                <p className="text-[10px] tracking-[0.2em] uppercase text-zinc-500 font-medium">Bubble Wrap Packaging</p>
+                <p className="text-lg sm:text-2xl font-serif text-zinc-900 dark:text-zinc-100">SAFE</p>
+                <p className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-zinc-500 font-medium">Bubble Wrap Packaging</p>
               </div>
             </div>
           </div>
@@ -134,6 +141,7 @@ export default function HeroSection() {
               <img
                 key={activeSlide.id || currentIndex}
                 src={activeSlide.imageUrl}
+                onError={handleImgError}
                 alt={activeSlide.title}
                 className="w-full h-[520px] object-cover transition-opacity duration-1000 ease-in-out group-hover:scale-105"
               />
@@ -144,6 +152,7 @@ export default function HeroSection() {
                 <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
                   <button
                     onClick={handlePrev}
+                    aria-label="Previous slide"
                     className="p-2 rounded-full bg-zinc-950/60 text-zinc-100 border border-zinc-700 hover:bg-amber-500 hover:text-zinc-950 transition"
                     title="Previous Slide"
                   >
@@ -151,6 +160,7 @@ export default function HeroSection() {
                   </button>
                   <button
                     onClick={handleNext}
+                    aria-label="Next slide"
                     className="p-2 rounded-full bg-zinc-950/60 text-zinc-100 border border-zinc-700 hover:bg-amber-500 hover:text-zinc-950 transition"
                     title="Next Slide"
                   >
@@ -183,6 +193,7 @@ export default function HeroSection() {
                     <button
                       key={idx}
                       onClick={() => setCurrentIndex(idx)}
+                      aria-label={`Go to slide ${idx + 1}`}
                       className={`h-1 rounded-full transition-all duration-300 ${
                         idx === currentIndex ? "w-6 bg-amber-400" : "w-1.5 bg-zinc-500/50"
                       }`}

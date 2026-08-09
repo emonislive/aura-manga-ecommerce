@@ -321,6 +321,20 @@ export const api = {
     }
     return await res.json();
   },
+
+  // Contact Endpoints
+  async submitContactMessage(messageData) {
+    const res = await fetch(`${API_BASE_URL}/contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(messageData),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "Message submission failed" }));
+      throw new Error(err.detail || "Failed to send message");
+    }
+    return await res.json();
+  },
 };
 
 // Fallback catalog dataset (Manga & Graphic Novels)

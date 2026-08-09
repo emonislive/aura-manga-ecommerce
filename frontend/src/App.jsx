@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import HomePage from "./views/pages/HomePage";
 import ItemDetailsPage from "./views/pages/ItemDetailsPage";
-import PopularChoice from "./views/components/HomePage/PopularChoice";
 import AboutUsPage from "./views/pages/AboutUsPage";
 import ContactUsPage from "./views/pages/ContactUsPage";
 import ListPage from "./views/pages/ListPage";
@@ -16,6 +15,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
+import InstallPrompt from "./views/components/GlobalComponent/InstallPrompt";
 
 export default function App() {
   return (
@@ -25,13 +25,13 @@ export default function App() {
           <WishlistProvider>
             <CartProvider>
               <BrowserRouter>
+                <InstallPrompt />
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/orders" element={<OrdersPage />} />
                   <Route path="/admin" element={<AdminDashboard />} />
-                  <Route path="/popular-choice" element={<PopularChoice />} />
                   <Route path="/item/:id" element={<ItemDetailsPage />} />
                   <Route path="/about" element={<AboutUsPage />} />
                   <Route path="/about-us" element={<AboutUsPage />} />
@@ -40,6 +40,7 @@ export default function App() {
                   <Route path="/view-list" element={<ListPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/payment" element={<PaymentPage />} />
+                  <Route path="*" element={<HomePage />} />
                 </Routes>
               </BrowserRouter>
             </CartProvider>

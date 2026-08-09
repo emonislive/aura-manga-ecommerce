@@ -35,7 +35,7 @@ def list_products(
     featured_only: Optional[bool] = False,
     trending_only: Optional[bool] = False,
     page: int = Query(1, ge=1),
-    page_size: int = Query(6, ge=1, le=50),
+    page_size: int = Query(6, ge=1, le=100),
     db: Session = Depends(get_db)
 ):
     query = db.query(Product)

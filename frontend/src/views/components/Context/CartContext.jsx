@@ -19,26 +19,27 @@ function save(state) {
 function cartReducer(state, action) {
     switch (action.type) {
         case "ADD": {
-            const item = action.payload; // {id, name, price, imageUrl, qty}
+            const item = action.payload; // {id, name, price, imageUrl, qty, selectedColor}
             const addQty = item.qty && Number(item.qty) > 0 ? Number(item.qty) : 1;
-            const idx = state.items.findIndex((x) => x.id === item.id);
+            const variantKey = `${item.id}::${item.selectedColor || ""}`;
+            const idx = state.items.findIndex((x) => `${x.id}::${x.selectedColor || ""}` === variantKey);
             const items = [...state.items];
             if (idx >= 0) items[idx] = { ...items[idx], qty: items[idx].qty + addQty };
             else items.push({ ...item, qty: addQty });
             return { items };
         }
         case "INC": {
-            const items = state.items.map((x) => (x.id === action.id ? { ...x, qty: x.qty + 1 } : x));
+            const items = state.items.map((x) => (x.id === action.id && (x.selectedColor || "") === (action.selectedColor || "") ? { ...x, qty: x.qty + 1 } : x));
             return { items };
         }
         case "DEC": {
             const items = state.items
-                .map((x) => (x.id === action.id ? { ...x, qty: x.qty - 1 } : x))
+                .map((x) => (x.id === action.id && (x.selectedColor || "") === (action.selectedColor || "") ? { ...x, qty: x.qty - 1 } : x))
                 .filter((x) => x.qty > 0);
             return { items };
         }
         case "REMOVE": {
-            const items = state.items.filter((x) => x.id !== action.id);
+            const items = state.items.filter((x) => !(x.id === action.id && (x.selectedColor || "") === (action.selectedColor || "")));
             return { items };
         }
         case "CLEAR":
@@ -80,9 +81,9 @@ export function CartProvider({ children }) {
             subtotal,
             add: handleAdd,
             addItem: handleAdd,
-            inc: (id) => dispatch({ type: "INC", id }),
-            dec: (id) => dispatch({ type: "DEC", id }),
-            remove: (id) => dispatch({ type: "REMOVE", id }),
+            inc: (id, selectedColor) => dispatch({ type: "INC", id, selectedColor }),
+            dec: (id, selectedColor) => dispatch({ type: "DEC", id, selectedColor }),
+            remove: (id, selectedColor) => dispatch({ type: "REMOVE", id, selectedColor }),
             clear: () => dispatch({ type: "CLEAR" }),
             clearCart: () => dispatch({ type: "CLEAR" }),
         };

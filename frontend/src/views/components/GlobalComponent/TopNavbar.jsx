@@ -40,6 +40,18 @@ export default function TopNavbar() {
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
+  // Close drawers on Escape
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setDrawerOpen(false);
+        setMobileNavOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <>
       <header
@@ -48,10 +60,10 @@ export default function TopNavbar() {
             : "bg-base-100/40 backdrop-blur-md border-transparent py-6"
           }`}
       >
-        <div className="max-w-[1450px] mx-auto px-4 sm:px-6 flex items-center justify-between">
+        <div className="max-w-[1450px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-2">
 
           {/* Left Brand Logo & Mobile Menu Hamburger */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => setMobileNavOpen(true)}
               className="md:hidden p-2 rounded-xl border border-base-300 hover:border-amber-400 text-base-content transition"
@@ -67,10 +79,10 @@ export default function TopNavbar() {
                 M
               </div>
               <div>
-                <span className="text-sm font-bold tracking-[0.25em] uppercase text-base-content group-hover:text-amber-500 transition-colors">
+                <span className="text-sm font-bold tracking-[0.15em] sm:tracking-[0.25em] uppercase text-base-content group-hover:text-amber-500 transition-colors">
                   A U R A
                 </span>
-                <span className="block text-[9px] tracking-[0.3em] uppercase opacity-50 font-medium -mt-0.5">
+                <span className="hidden min-[360px]:block text-[9px] tracking-[0.3em] uppercase opacity-50 font-medium -mt-0.5">
                   M A N G A
                 </span>
               </div>
@@ -94,7 +106,7 @@ export default function TopNavbar() {
           </nav>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
 
             {/* Light / Dark Mode Toggle Button */}
             <button
@@ -110,6 +122,7 @@ export default function TopNavbar() {
               onClick={() => setWishlistDrawerOpen(true)}
               className="relative p-2 opacity-75 hover:opacity-100 transition-opacity hidden sm:block"
               title="View Wishlist / Saved Items"
+              aria-label="View wishlist"
             >
               <Heart className="w-4 h-4 text-red-500 fill-red-500/20" />
               {wishlistItems.length > 0 && (
@@ -126,7 +139,12 @@ export default function TopNavbar() {
               aria-label="Open Shopping Bag Drawer"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span className="text-xs font-mono">({totalCount})</span>
+              {totalCount > 0 && (
+                <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-amber-400 text-zinc-950 font-bold text-[9px] rounded-full flex items-center justify-center sm:hidden">
+                  {totalCount}
+                </span>
+              )}
+              <span className="text-xs font-mono hidden sm:inline">({totalCount})</span>
             </button>
 
             {/* User Profile / Admin Menu */}
@@ -362,23 +380,25 @@ export default function TopNavbar() {
 
                       <div className="flex items-center gap-2 pt-1">
                         <button
-                          onClick={() => dec(x.id)}
-                          className="w-5 h-5 rounded bg-base-200 border border-base-300 flex items-center justify-center hover:bg-base-300"
+                          onClick={() => dec(x.id, x.selectedColor)}
+                          aria-label={`Decrease quantity of ${x.name}`}
+                          className="w-9 h-9 rounded bg-base-200 border border-base-300 flex items-center justify-center hover:bg-base-300"
                         >
-                          <Minus className="w-3 h-3" />
+                          <Minus className="w-4 h-4" />
                         </button>
-                        <span className="text-xs font-mono px-1">{x.qty}</span>
+                        <span className="text-xs font-mono px-1 w-5 text-center">{x.qty}</span>
                         <button
-                          onClick={() => inc(x.id)}
-                          className="w-5 h-5 rounded bg-base-200 border border-base-300 flex items-center justify-center hover:bg-base-300"
+                          onClick={() => inc(x.id, x.selectedColor)}
+                          aria-label={`Increase quantity of ${x.name}`}
+                          className="w-9 h-9 rounded bg-base-200 border border-base-300 flex items-center justify-center hover:bg-base-300"
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
                     <div className="text-right space-y-2">
-                      <button onClick={() => remove(x.id)} className="opacity-40 hover:opacity-100 hover:text-red-500">
+                      <button onClick={() => remove(x.id, x.selectedColor)} aria-label={`Remove ${x.name} from cart`} className="opacity-40 hover:opacity-100 hover:text-red-500">
                         <X className="w-3.5 h-3.5 ml-auto" />
                       </button>
                       <p className="text-xs font-mono font-bold">৳{(x.qty * Number(x.price)).toFixed(0)}</p>
@@ -401,7 +421,7 @@ export default function TopNavbar() {
                     onClick={() => setDrawerOpen(false)}
                     className="py-3 rounded-full border border-base-300 text-center text-xs tracking-wider uppercase font-semibold hover:bg-base-200 transition"
                   >
-                    View Cart
+                    Review Bag
                   </Link>
                   <Link
                     to="/payment"

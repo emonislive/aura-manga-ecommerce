@@ -15,12 +15,14 @@ export default function HomePage() {
   const [products, setProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
   const { add } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
   useEffect(() => {
     const fetchHomeProducts = async () => {
       setLoading(true);
+      setFetchError(false);
       try {
         const res = await api.getProducts({ page_size: 12, trending_only: true });
         let list = res.items || (Array.isArray(res) ? res : []);
@@ -31,6 +33,8 @@ export default function HomePage() {
         setProducts(list);
       } catch (e) {
         console.error("Failed to load home page products", e);
+        setFetchError(true);
+        setProducts([]);
       } finally {
         setLoading(false);
       }
@@ -59,6 +63,11 @@ export default function HomePage() {
     { name: "Dark Fantasy", title: "DARK FANTASY & SEINEN", img: "https://images.unsplash.com/photo-1618336753974-aae8e04506aa?auto=format&fit=crop&q=80&w=800", span: "md:col-span-1" },
     { name: "Shonen", title: "SHONEN ACTION & ADVENTURE", img: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&q=80&w=800", span: "md:col-span-1" },
   ];
+
+  const FALLBACK_IMG = "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800";
+  const handleImgError = (e) => {
+    if (e.target.src !== FALLBACK_IMG) e.target.src = FALLBACK_IMG;
+  };
 
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans selection:bg-zinc-900 selection:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-500">
@@ -90,6 +99,7 @@ export default function HomePage() {
               >
                 <img
                   src={c.img}
+                  onError={handleImgError}
                   alt={c.title}
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -151,6 +161,17 @@ export default function HomePage() {
               <RefreshCw className="w-5 h-5 animate-spin" />
               LOADING TRENDING MANGA...
             </div>
+          ) : fetchError ? (
+            <div className="text-center py-16 bg-stone-100 dark:bg-zinc-900/40 border border-stone-300 dark:border-zinc-800/80 rounded-3xl space-y-4">
+              <RefreshCw className="w-8 h-8 text-red-500 dark:text-red-400 mx-auto" />
+              <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400">Failed to load the catalog. Please try again.</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-6 py-2 bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full"
+              >
+                Retry
+              </button>
+            </div>
           ) : filteredProducts.length === 0 ? (
             <div className="text-center py-16 font-mono text-xs text-zinc-500">No trending items found for this category.</div>
           ) : (
@@ -165,11 +186,21 @@ export default function HomePage() {
                     {/* Left Column Image (5 Columns) */}
                     <div
                       onClick={() => navigate(`/item/${currentItem.id}`)}
-                      className="lg:col-span-5 relative h-[380px] sm:h-[420px] rounded-none overflow-hidden bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 group cursor-pointer"
+                      role="link"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          navigate(`/item/${currentItem.id}`);
+                        }
+                      }}
+                      aria-label={`View details for ${currentItem.name}`}
+                      className="lg:col-span-5 relative h-[380px] sm:h-[420px] rounded-none overflow-hidden bg-stone-200 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-800 group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                     >
                       <img
                         key={currentItem.id}
                         src={currentItem.image_url}
+                        onError={handleImgError}
                         alt={currentItem.name}
                         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
@@ -180,6 +211,7 @@ export default function HomePage() {
                           e.stopPropagation();
                           toggleWishlist(currentItem);
                         }}
+                        aria-label={isSaved ? `Remove ${currentItem.name} from wishlist` : `Add ${currentItem.name} to wishlist`}
                         className={`absolute top-4 right-4 p-3 rounded-full border backdrop-blur-md transition-all z-10 ${
                           isSaved
                             ? "bg-red-500/20 border-red-500/50 text-red-500"
@@ -220,7 +252,7 @@ export default function HomePage() {
                       </div>
 
                       {/* Controls Row */}
-                      <div className="pt-6 border-t border-stone-200 dark:border-zinc-800/80 flex items-center justify-between gap-4">
+                      <div className="pt-6 border-t border-stone-200 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-4">
                         <Link
                           to={`/item/${currentItem.id}`}
                           className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-100 hover:text-amber-500 transition"
@@ -231,24 +263,24 @@ export default function HomePage() {
 
                         {/* Slider Prev / Next Controls & Dots */}
                         {filteredProducts.length > 1 && (
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <button
                               onClick={() => setActiveTrendingIndex((prev) => (prev - 1 + filteredProducts.length) % filteredProducts.length)}
-                              className="p-2.5 rounded-full border border-stone-300 dark:border-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-800 transition"
+                              className="p-2 sm:p-2.5 rounded-full border border-stone-300 dark:border-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-800 transition"
                               title="Previous Trending Item"
                             >
                               <ChevronLeft className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                             </button>
 
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {filteredProducts.map((_, idx) => (
                                 <button
                                   key={idx}
                                   onClick={() => setActiveTrendingIndex(idx)}
                                   className={`h-1.5 rounded-full transition-all duration-300 ${
                                     idx === (activeTrendingIndex % filteredProducts.length)
-                                      ? "w-6 bg-amber-500"
-                                      : "w-2 bg-stone-300 dark:bg-zinc-700"
+                                      ? "w-5 sm:w-6 bg-amber-500"
+                                      : "w-1.5 sm:w-2 bg-stone-300 dark:bg-zinc-700"
                                   }`}
                                 />
                               ))}
@@ -256,7 +288,7 @@ export default function HomePage() {
 
                             <button
                               onClick={() => setActiveTrendingIndex((prev) => (prev + 1) % filteredProducts.length)}
-                              className="p-2.5 rounded-full border border-stone-300 dark:border-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-800 transition"
+                              className="p-2 sm:p-2.5 rounded-full border border-stone-300 dark:border-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-800 transition"
                               title="Next Trending Item"
                             >
                               <ChevronRight className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />

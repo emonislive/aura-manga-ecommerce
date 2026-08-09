@@ -141,5 +141,7 @@ pip install -r requirements.txt
 python seed.py
 
 # 6. Start FastAPI development server (runs on http://localhost:8000)
-uvicorn app.main:app --reload --port 8000
+#    --host 0.0.0.0 exposes it on the LAN so a phone on the same WiFi
+#    can reach it at http://<YOUR_LAN_IP>:8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```

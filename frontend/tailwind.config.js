@@ -5,8 +5,8 @@ module.exports = {
   theme: { extend: {} },
   plugins: [require("daisyui")],
   daisyui: {
-    themes: ["light"], // force light
-    darkTheme: "light", // ignore dark requests
+    themes: ["light", "dark"],
+    darkTheme: "dark",
     base: true,
   },
 };
